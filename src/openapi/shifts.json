@@ -1815,7 +1815,8 @@
           "handoverAt",
           "thresholds",
           "endedAt",
-          "endedBy"
+          "endedBy",
+          "unitInfo"
         ],
         "type": "object",
         "properties": {
@@ -1923,6 +1924,16 @@
               "null",
               "string"
             ]
+          },
+          "unitInfo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShiftUnitDto"
+              }
+            ]
           }
         }
       },
@@ -1962,6 +1973,28 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "ShiftUnitDto": {
+        "required": [
+          "nameEn",
+          "nameAr",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

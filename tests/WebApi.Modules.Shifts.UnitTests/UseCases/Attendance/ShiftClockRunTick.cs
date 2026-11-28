@@ -40,7 +40,7 @@ public class ShiftClockRunTick
 
         _shift.Members.Where(m => m.UserId != ShiftBuilder.Desk).ShouldAllBe(m => m.AbsentAt == TestClock.Start.AddHours(1));
         await _fixture.Shifts.Received(1).UpdateAsync(_shift, Arg.Any<CancellationToken>());
-        await _fixture.Live.Received(1).ChangedAsync(_shift.Id, Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await _fixture.Live.Received(1).ChangedAsync(_shift.Id, Arg.Any<string?>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
         _fixture.Published.ShouldBeEmpty(); // an absence has no event of its own: it is in the ended snapshot
     }
 

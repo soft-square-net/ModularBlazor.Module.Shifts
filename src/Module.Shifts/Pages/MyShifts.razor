@@ -3,7 +3,9 @@
 
 @*
   My shifts (GET /api/shifts/shifts/mine): each on its unit's clock, with the buttons to check in and to check out.
-  Live: each listed shift's topic.
+  Works for any signed-in user, with no shifts permission: each shift brings its unit's names and clock, so the unit
+  list (which needs one) is not shown or relied on. Only someone who may open a shift's own page gets a link to it.
+  Live: the user's own topic (user:{id}), which the module nudges for the shifts they are on.
 *@
 
 <PageHeader Title="@L["My shifts"]" />
@@ -37,11 +39,18 @@
       @foreach (var shift in _shifts)
       {
         var now = DateTimeOffset.UtcNow;
-        var clock = ClockOf(shift.UnitId);
+        var clock = ClockOf(shift);
         var status = ShiftState.Status(shift, now);
         <section class="mud-paper mud-elevation-1 sh-card" @key="shift.Id">
           <div class="sh-card-head">
-            <a class="mud-typography mud-typography-subtitle1" href="shifts/@shift.Id">@L["Shift #{0}", shift.Id] · @PlaceOf(shift)</a>
+            @if (_canOpen)
+            {
+              <a class="mud-typography mud-typography-subtitle1" href="shifts/@shift.Id">@L["Shift #{0}", shift.Id] · <bdi>@PlaceOf(shift)</bdi></a>
+            }
+            else
+            {
+              <h2 class="mud-typography mud-typography-subtitle1">@L["Shift #{0}", shift.Id] · <bdi>@PlaceOf(shift)</bdi></h2>
+            }
             <span class="sh-chip @ShiftState.StatusClass(status)">@L[status]</span>
           </div>
           <p>
@@ -81,6 +90,7 @@
 
 @code {
   private List<ShiftDto>? _shifts;
+  private bool _canOpen;
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
@@ -89,30 +99,57 @@
 
   private Task LoadAsync() => RunAsync(async () =>
   {
-    await LoadUnitsAsync();
     await LoadShiftsAsync();
+    await CheckAccessAsync();
   }, toast: false);
 
   private async Task LoadShiftsAsync()
   {
     _shifts = (await Api.ListMineAsync()).OrderBy(s => s.StartsAt).ToList();
-    await Live.SetAsync(_shifts.Select(s => ShiftLiveTopics.Shift(s.Id)));
+    if (Me is not null) await Live.SetAsync([ShiftLiveTopics.User(Me)]);
+  }
+
+  /// <summary>
+  /// A shift's page needs shifts.view or shifts.manage in some scope, as the unit list does: ask for it and keep only
+  /// whether it was allowed. Asked again after checking in or out, which starts and ends the shift's rights.
+  /// </summary>
+  private async Task CheckAccessAsync()
+  {
+    try
+    {
+      await Api.ListUnitsAsync();
+      _canOpen = true;
+    }
+    catch (Exception e) when (e is ShiftsApiException or HttpRequestException)
+    {
+      _canOpen = false;
+    }
+  }
+
+  private async Task ReloadAsync()
+  {
+    await LoadShiftsAsync();
+    await CheckAccessAsync();
   }
 
   protected override Task OnShiftChangedAsync() => QuietlyAsync(LoadShiftsAsync);
 
-  private string PlaceOf(ShiftDto shift) =>
-    shift.UnitId is { } id && Units.Find(id) is not null ? UnitName(id) : shift.Section;
+  private static string PlaceOf(ShiftDto shift) => shift.UnitInfo is { } unit
+    ? Arabic && !string.IsNullOrWhiteSpace(unit.NameAr) ? unit.NameAr : unit.NameEn
+    : shift.Section;
+
+  private (TimeZoneInfo Zone, string Name) ClockOf(ShiftDto shift) =>
+    shift.UnitId is null ? ClockOf((Guid?)null) : UnitClock(shift.UnitInfo?.TimeZone);
 
   private Task CheckInAsync(int id) => RunAsync(async () =>
   {
     await Api.CheckInAsync(id);
     await MudTail.ToastAsync(L["Checked in: your shift rights start now."], "success");
-  }, () => QuietlyAsync(LoadShiftsAsync));
+  }, () => QuietlyAsync(ReloadAsync));
 
   private Task CheckOutAsync(int id) => RunAsync(async () =>
   {
     await Api.CheckOutMemberAsync(id, Me!);
     await MudTail.ToastAsync(L["{0} checked out.", Who(Me)], "success");
-  }, () => QuietlyAsync(LoadShiftsAsync));
+  }, () => QuietlyAsync(ReloadAsync));
 }

@@ -20,6 +20,9 @@ public sealed class ShiftLiveTopics(ILiveChannel? channel, Func<Task> changed, T
 
     public static string Unit(Guid unitId) => $"unit:{unitId:N}";
 
+    /// <summary>The signed-in user's own topic: the module nudges it for the shifts they are on; no permission is needed.</summary>
+    public static string User(string userId) => $"user:{userId}";
+
     private readonly Dictionary<string, IAsyncDisposable> _subscriptions = new(StringComparer.Ordinal);
     private readonly HashSet<string> _refused = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _gate = new(1, 1);

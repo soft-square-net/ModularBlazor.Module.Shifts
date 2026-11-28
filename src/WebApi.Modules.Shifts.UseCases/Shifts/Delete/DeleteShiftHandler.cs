@@ -23,9 +23,10 @@ public sealed class DeleteShiftHandler(IRepository<Shift> shifts, IReadRepositor
             await notices.PublishAsync(shift, ShiftsEvents.Cancelled,
                 new ShiftCancelled(await notices.SnapshotAsync(shift, section, ct), caller.Me, caller.Now), ct);
         }
+        string[] rota = [.. shift.Members.Select(m => m.UserId)];
         await grants.ClearAsync(shift, ct);
         await shifts.DeleteAsync(shift, ct); // saves the outbox row with the delete
-        if (shift.Published) await notices.NudgeAsync(shift, ct);
+        if (shift.Published) await notices.NudgeAsync(shift, ct, rota);
         return Result.Success();
     }
 }

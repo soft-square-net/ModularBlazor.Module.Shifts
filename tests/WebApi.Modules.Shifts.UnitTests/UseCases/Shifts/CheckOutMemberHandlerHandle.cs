@@ -21,7 +21,7 @@ public class CheckOutMemberHandlerHandle
         grants.Where(g => g.UserId != ShiftBuilder.Editor).ShouldAllBe(g => g.ValidTo == shift.EndsAt + ShiftBuilder.Grace);
         var e = fixture.PublishedOf<ShiftCheckedOut>(ShiftsEvents.CheckedOut).Single();
         (e.UserId, e.At, e.By, e.Automatic, e.Status).ShouldBe((ShiftBuilder.Editor, fixture.Clock.Now, ShiftBuilder.Editor, false, AttendanceStatuses.LeftEarly));
-        await fixture.Live.Received(1).ChangedAsync(shift.Id, Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await fixture.Live.Received(1).ChangedAsync(shift.Id, Arg.Any<string?>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

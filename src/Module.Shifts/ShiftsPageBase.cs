@@ -65,7 +65,12 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
     protected (TimeZoneInfo Zone, string Name) ClockOf(Guid? unitId)
     {
         if (unitId is null) return (TimeZoneInfo.Local, L["your browser's time"]);
-        var id = Units.TimeZoneIdOf(unitId);
+        return UnitClock(Units.TimeZoneIdOf(unitId));
+    }
+
+    /// <summary>The clock of a unit whose time zone (its own or an ancestor's) is <paramref name="id"/>.</summary>
+    protected (TimeZoneInfo Zone, string Name) UnitClock(string? id)
+    {
         var (zone, known) = ZoneTime.Find(id);
         if (known) return (zone, id!);
         return (zone, id is null ? L["UTC (the unit has no time zone)"] : L["UTC (this browser does not know {0})", id]);
@@ -132,6 +137,7 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
     protected string Describe(Exception ex) => ex switch
     {
         ShiftFormException form => L[form.Message],
+        ShiftsApiException api when RotaRefusal.Of(api.StatusCode, ProblemDetail(api)) is var (text, people) => L[text, people],
         ShiftsApiException { StatusCode: 400 } api when Mentions(api, "no tenant") =>
             L["400: no tenant. Shifts belong to a tenant: sign in to one (your organisation) to manage its shifts."],
         ShiftsApiException { StatusCode: 401 } => L["401: the gateway did not accept the access token. Sign in again."],

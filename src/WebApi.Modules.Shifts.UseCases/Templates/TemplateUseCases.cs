@@ -168,15 +168,16 @@ public sealed class CloneTemplateHandler(
 
         var set = await roles.ForUnitAsync(unit.Id, ct);
         var eligible = template.DefaultMembers.Count == 0 ? null : await members.EligibleAsync(unit, startsAt, ct);
-        if (eligible is { IsSuccess: false }) return eligible.As<IReadOnlySet<string>, TemplateCloneResult>();
+        if (eligible is { IsSuccess: false }) return eligible.As<RotaEligibility, TemplateCloneResult>();
 
         var rota = new List<RotaAssignment>();
         foreach (var member in template.DefaultMembers)
         {
             if (set.Find(member.RoleKey) is not { } role)
                 warnings.Add($"{member.UserId} was left out: no role '{member.RoleKey}' holds for this unit any more.");
-            else if (eligible?.Value.Contains(member.UserId) != true)
-                warnings.Add($"{member.UserId} was left out: not a member of the unit or of a unit above it on {command.Date:yyyy-MM-dd}.");
+            else if (eligible?.Value.Subjects.Contains(member.UserId) != true)
+                warnings.Add($"{member.UserId} was left out: not a member of the unit or of a unit above it on {command.Date:yyyy-MM-dd}."
+                    + (eligible?.Value.SomeUnitsAboveUnread == true ? " (You may not read the members of every unit above it.)" : ""));
             else if (role.IsLead && rota.Any(r => r.IsLead))
                 warnings.Add($"{member.UserId} was left out: the shift has a lead already.");
             else
@@ -198,13 +199,8 @@ public sealed class CloneTemplateHandler(
     /// <summary>The unit's time zone, else the nearest one up its path; UTC (with a warning) when none is set or known.</summary>
     private async Task<TimeZoneInfo> TimeZoneOfAsync(CachedUnit unit, List<string> warnings, CancellationToken ct)
     {
-        string? id = unit.TimeZone;
-        foreach (var ancestor in UnitPaths.Ids(unit.Path).Reverse().Skip(1))
-        {
-            if (!string.IsNullOrWhiteSpace(id)) break;
-            if (Guid.TryParseExact(ancestor, "N", out var ancestorId)) id = (await units.FindAsync(ancestorId, ct))?.TimeZone;
-        }
-        if (string.IsNullOrWhiteSpace(id))
+        var id = await units.TimeZoneIdOfAsync(unit, ct);
+        if (id is null)
         {
             warnings.Add("The unit has no time zone (nor any unit above it): the template's times were taken as UTC.");
             return TimeZoneInfo.Utc;
