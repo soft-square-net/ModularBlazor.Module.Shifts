@@ -48,6 +48,7 @@ public sealed class UpdateShiftHandler(ShiftChanges changes, ShiftUnits units, S
     private static Result Failed<T>(Result<T> failure) => failure.Status switch
     {
         ResultStatus.Invalid => Result.Invalid([.. failure.ValidationErrors]),
+        ResultStatus.Forbidden => Result.Forbidden([.. failure.Errors]),
         ResultStatus.Unavailable => Result.Unavailable([.. failure.Errors]),
         _ => Result.Error(new ErrorList([.. failure.Errors]))
     };

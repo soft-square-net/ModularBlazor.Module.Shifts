@@ -35,7 +35,7 @@ public class CheckInHandlerHandle
         (e.ShiftId, e.UserId, e.By, e.At, e.Status).ShouldBe((shift.Id, ShiftBuilder.Editor, ShiftBuilder.Editor, fixture.Clock.Now, AttendanceStatuses.Late));
         e.RoleKeys.ShouldBe(["editor"]);
         await fixture.Shifts.Received(1).UpdateAsync(shift, Arg.Any<CancellationToken>());
-        await fixture.Live.Received(1).ChangedAsync(shift.Id, Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await fixture.Live.Received(1).ChangedAsync(shift.Id, Arg.Any<string?>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -255,5 +255,8 @@
   "{0} h": "{0} ساعة",
   "{0} h {1} min": "{0} ساعة و{1} دقيقة",
   "{0} of {1} in": "{0} من {1} حاضرون",
-  "{0} sections were not moved: see the result.": "لم يُنقل {0} من الأقسام: راجع النتيجة."
+  "{0} sections were not moved: see the result.": "لم يُنقل {0} من الأقسام: راجع النتيجة.",
+  "403: you may not read this unit's members in Organization. Planning its rota needs org.read on the unit or on a unit above it.": "403: لا يحق لك قراءة أعضاء هذه الوحدة في الهيكل التنظيمي. يتطلب تخطيط جدول مناوبتها صلاحية org.read على الوحدة أو على وحدة أعلى منها.",
+  "400: not saved. These people are not members of this unit: {0}. You may not read the members of every unit above it, so adding someone who belongs only there needs org.read on that unit.": "400: لم يتم الحفظ. هؤلاء ليسوا أعضاء في هذه الوحدة: {0}. لا يحق لك قراءة أعضاء كل الوحدات الأعلى منها، لذا فإن إضافة شخص ينتمي إلى إحداها فقط تتطلب صلاحية org.read على تلك الوحدة.",
+  "503: the unit's members could not be read from Organization. Try again later.": "503: تعذرت قراءة أعضاء الوحدة من الهيكل التنظيمي. حاول مرة أخرى لاحقًا."
 }

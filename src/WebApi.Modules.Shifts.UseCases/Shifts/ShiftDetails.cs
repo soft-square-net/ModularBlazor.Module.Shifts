@@ -25,22 +25,24 @@ public sealed class ShiftDetails(IReadRepository<Shift> shifts, IReadRepository<
     {
         if (list.Count == 0) return [];
         var bySection = (await sections.ListAsync(new SectionsWithCategoriesSpec(), ct)).ToDictionary(s => s.Id);
-        var unitNames = new Dictionary<Guid, string>();
-        foreach (var unitId in list.Where(s => s.SectionId is null && s.UnitId is not null).Select(s => s.UnitId!.Value).Distinct())
-            unitNames[unitId] = (await units.FindAsync(unitId, ct))?.NameEn ?? "?";
+        var unitInfo = new Dictionary<Guid, ShiftUnitDto>();
+        foreach (var unitId in list.Where(s => s.UnitId is not null).Select(s => s.UnitId!.Value).Distinct())
+            if (await units.FindAsync(unitId, ct) is { } found)
+                unitInfo[unitId] = new ShiftUnitDto(found.NameEn, found.NameAr, await units.TimeZoneIdOfAsync(found, ct));
         var now = caller.Now;
         var dtos = new List<ShiftDto>(list.Count);
         foreach (var shift in list)
         {
             var section = shift.SectionId is { } sectionId ? bySection.GetValueOrDefault(sectionId) : null;
             var t = await thresholds.ForAsync(shift, section, ct);
-            var name = section?.Name ?? (shift.UnitId is { } unit ? unitNames.GetValueOrDefault(unit) : null) ?? "?";
+            var unit = shift.UnitId is { } of ? unitInfo.GetValueOrDefault(of) : null;
+            var name = section?.Name ?? unit?.NameEn ?? "?";
             dtos.Add(new ShiftDto(shift.Id, shift.SectionId, name, section?.Categories.Select(c => c.CategoryId).ToArray() ?? [],
                 shift.StartsAt, shift.EndsAt, shift.Published, shift.IsRunning(now), shift.CheckedOutAt, shift.CheckedOutBy, shift.GrantSource,
                 shift.Members.OrderByDescending(m => m.IsLead).ThenBy(m => m.RoleKey, StringComparer.Ordinal).ThenBy(m => m.UserId, StringComparer.Ordinal)
                     .Select(m => Member(shift, m, t, now)).ToArray(),
                 shift.UnitId, shift.Ended, shift.StartsAt - t.EarlyCheckIn, shift.HandoverNote, shift.HandoverBy, shift.HandoverAt,
-                AttendanceThresholdsDto.From(t), shift.EndedAt, shift.EndedBy));
+                AttendanceThresholdsDto.From(t), shift.EndedAt, shift.EndedBy, unit));
         }
         return dtos;
     }

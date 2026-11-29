@@ -15,9 +15,11 @@ public interface IShiftLive
 {
     /// <summary>
     /// <see cref="ShiftsLive.ChangedMessage"/> with <see cref="ShiftChanged"/> on <c>shifts:shift:{id}</c> and, when the
-    /// shift's unit is known, on the unit's topic and every ancestor's (<paramref name="unitPath"/>).
+    /// shift's unit is known, on the unit's topic and every ancestor's (<paramref name="unitPath"/>); and on the own
+    /// <c>user:{id}</c> topic of each of <paramref name="people"/>, which only that user may follow (so a rota member
+    /// needs no shifts permission for it).
     /// </summary>
-    Task ChangedAsync(int shiftId, string? unitPath, CancellationToken ct);
+    Task ChangedAsync(int shiftId, string? unitPath, IReadOnlyCollection<string> people, CancellationToken ct);
 }
 
 /// <summary>
@@ -81,10 +83,14 @@ public sealed class ShiftNotices(IIntegrationEvents events, IShiftLive live, Uni
         await PublishAsync(shift, ShiftsEvents.Ended, new ShiftEnded(await SnapshotAsync(shift, section, ct), by, shift.EndedAt!.Value), ct);
     }
 
-    /// <summary>The live nudge, after the commit. Never throws.</summary>
-    public async Task NudgeAsync(Shift shift, CancellationToken ct)
+    /// <summary>
+    /// The live nudge, after the commit. Never throws. It reaches the rota's own user topics too, and those of
+    /// <paramref name="removed"/>, the people the change may have taken off the rota.
+    /// </summary>
+    public async Task NudgeAsync(Shift shift, CancellationToken ct, IEnumerable<string>? removed = null)
     {
         var path = shift.UnitId is { } id ? (await units.FindAsync(id, ct))?.Path : null;
-        await live.ChangedAsync(shift.Id, path, ct);
+        string[] people = [.. shift.Members.Select(m => m.UserId).Concat(removed ?? []).Distinct(StringComparer.Ordinal)];
+        await live.ChangedAsync(shift.Id, path, people, ct);
     }
 }

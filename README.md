@@ -81,7 +81,7 @@ group with a link per page.
 | Page | What it does |
 | --- | --- |
 | `/shifts` | the planner: a unit picked from the cached Organization tree and one week of its shifts (and, unless switched off, of the units below it) on the unit's clock; "Shifts without a unit" for sections that have not moved; "New shift" (also per day) and the overdue shifts |
-| `/shifts/mine` | my shifts, with check-in and "check me out" |
+| `/shifts/mine` | my shifts, with check-in and "check me out", for any signed-in user: no shifts permission is needed. Each shift brings its unit's names and clock (`unitInfo`); the title links to the shift's page only for someone who may open it |
 | `/shifts/{id}` | one shift: the attendance board (status and check-in or check-out per member), role names from `/roles/effective`, the handover card, timings, publish, edit, check out the shift, delete |
 | `/shifts/templates` | a unit's templates: create, edit, delete, and clone into a date, with the clone's warnings and a link to the draft |
 | `/shifts/roles` | role definitions: list, add, edit, delete. For the 409s it says what to do: a role in use needs an heir (it offers a tenant-wide one), and a refused lead-flag change can be dropped or become a new role. Permissions come from the platform's catalog (typed by hand without `access.grants.manage`) |
@@ -92,11 +92,11 @@ group with a link per page.
 **Time zones.** A unit's shifts are shown and typed on the unit's clock: its own time zone, else the nearest unit
 above it that has one, else UTC (the page says which). Shifts without a unit use the browser's clock.
 
-**Live.** The pages reload on `shift.changed` (`ILiveChannel`). The shift page and "My shifts" listen on
-`shifts:shift:{id}`; the planner on `unit:{id}`, which also covers the units below. Where that topic is refused (it
-needs the Organization module) and for shifts without a unit, it listens on each visible shift instead, so a newly
-planned shift appears only on Refresh; the same holds for a new assignment on "My shifts". A page takes at most 40
-topics. A reload does not discard an open edit form or a half-written handover note. A shift with no unit has no live
+**Live.** The pages reload on `shift.changed` (`ILiveChannel`). The shift page listens on `shifts:shift:{id}`; "My
+shifts" on the signed-in user's own `user:{id}` topic, which needs no permission; the planner on `unit:{id}`, which
+also covers the units below. Where that topic is refused (it needs the Organization module) and for shifts without a
+unit, the planner listens on each visible shift instead, so a newly planned shift appears only on Refresh. A new
+assignment reaches "My shifts" when the shift is published or changed. A page takes at most 40 topics. A reload does not discard an open edit form or a half-written handover note. A shift with no unit has no live
 scopes, so only users with tenant-wide `shifts.view` hear about it.
 
 ## Category sections and departments
@@ -295,8 +295,11 @@ Its roles must hold for the unit and its default members must be members of it (
   checks shifts out (the workflow) needs it tenant-wide too.
 - **Rota members (D6).** Everyone on a unit's rota must be a member of the unit or of a unit above it (Organization's
   `MembersOf`, read with the caller's token) at the shift's start, with an identity (`subject`, matched against the
-  rota's user id). Without Organization configured, or when it does not answer, the change is refused with 503. A
-  shift with no unit skips the check.
+  rota's user id). Organization asks `org.read` on the unit read or above it. So the caller needs it on the shift's
+  unit (403 without it; an Organization position gives it). A manager of one unit usually holds it there only: they
+  plan with the unit's own members. A unit above that Organization refuses them adds nobody, so someone who belongs
+  only there is refused (400, naming them) until the caller has `org.read` there. Without Organization configured, or
+  when it does not answer, the change is refused with 503. A shift with no unit skips the check.
 - **Grants** carry the permissions of the role definitions; since S3 they come from check-in (see below).
 
 ## Attendance, the shift clock and events (Shifts v2, step S3)
@@ -384,7 +387,8 @@ The module writes integration events to its outbox (saved with the change that c
 
 Every change sends `shift.changed` `{ shiftId }` on the topic `shifts:shift:{id}` and to the shift's unit
 (`PublishToUnitAsync(unitPath, …)`). The manifest declares the topic kind `shift` (`shifts.view`); its scope resolver
-gives the scopes of the shift's unit, so a grant on a Department covers its Sections' shifts.
+gives the scopes of the shift's unit, so a grant on a Department covers its Sections' shifts. The same message also
+goes to `user:{id}` of each person on the rota (and of those a change took off it), which only that user may follow.
 
 ## Developing
 

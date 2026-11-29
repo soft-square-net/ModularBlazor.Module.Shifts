@@ -15,6 +15,18 @@ public sealed class UnitCache(IUnitCacheStore store)
     public async Task<CachedUnit?> FindAsync(Guid id, CancellationToken ct) =>
         await store.FindAsync(id, ct) is { Removed: false } unit ? unit : null;
 
+    /// <summary>The unit's time zone, else the nearest one above it; null when none of them has one.</summary>
+    public async Task<string?> TimeZoneIdOfAsync(CachedUnit unit, CancellationToken ct)
+    {
+        var zone = unit.TimeZone;
+        foreach (var ancestor in UnitPaths.Ids(unit.Path).Reverse().Skip(1))
+        {
+            if (!string.IsNullOrWhiteSpace(zone)) break;
+            if (Guid.TryParseExact(ancestor, "N", out var ancestorId)) zone = (await FindAsync(ancestorId, ct))?.TimeZone;
+        }
+        return string.IsNullOrWhiteSpace(zone) ? null : zone;
+    }
+
     /// <summary>A unit was created or changed. True when the cache changed.</summary>
     public async Task<bool> ApplyAsync(UnitState state, CancellationToken ct)
     {

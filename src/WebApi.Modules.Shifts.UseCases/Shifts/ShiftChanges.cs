@@ -28,12 +28,13 @@ public sealed class ShiftChanges(IRepository<Shift> shifts, IReadRepository<Sect
             if (section is null) return SectionDto.NotFound<ShiftDto>(sectionId);
         }
 
+        string[] rotaBefore = [.. shift.Members.Select(m => m.UserId)];
         var changed = await change(new ShiftChange(shift, section));
         if (!changed.IsSuccess) return changed.As<ShiftDto>();
 
         await shifts.UpdateAsync(shift, ct);
         await grants.WriteAsync(shift, section, ct);
-        await notices.NudgeAsync(shift, ct);
+        await notices.NudgeAsync(shift, ct, rotaBefore);
         return (await details.ToDtosAsync([shift], ct))[0];
     }
 

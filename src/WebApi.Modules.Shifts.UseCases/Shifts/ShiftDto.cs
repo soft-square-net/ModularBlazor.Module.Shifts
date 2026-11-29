@@ -10,10 +10,18 @@ namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
 /// </summary>
 /// <param name="CheckedOutAt">When the shift ended (checked out as a whole, or by the clock); null while it has not.</param>
 /// <param name="CheckInOpensAt">The start minus the early check-in threshold.</param>
+/// <param name="UnitInfo">The unit's names and clock, so a rota member who may not list the units can read their shift
+/// (null for a shift with no unit, or one the module does not know).</param>
 public sealed record ShiftDto(int Id, int? SectionId, string Section, IReadOnlyList<string> Categories, DateTimeOffset StartsAt, DateTimeOffset EndsAt,
     bool Published, bool Running, DateTimeOffset? CheckedOutAt, string? CheckedOutBy, string GrantSource, IReadOnlyList<RotaMemberDto> Rota,
     Guid? UnitId, bool Ended, DateTimeOffset CheckInOpensAt, string? HandoverNote, string? HandoverBy, DateTimeOffset? HandoverAt,
-    AttendanceThresholdsDto Thresholds, DateTimeOffset? EndedAt, string? EndedBy);
+    AttendanceThresholdsDto Thresholds, DateTimeOffset? EndedAt, string? EndedBy, ShiftUnitDto? UnitInfo);
+
+/// <summary>
+/// What a shift says about its unit: its names, and the clock the shift is on (the unit's own time zone, else the
+/// nearest one above it; null when none has one). Nothing else of the unit, and nothing of any other.
+/// </summary>
+public sealed record ShiftUnitDto(string NameEn, string NameAr, string? TimeZone);
 
 /// <summary>
 /// One member of the rota: their role's key, whether it is the shift's lead, their attendance (<paramref name="Status"/>
