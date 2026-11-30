@@ -89,6 +89,12 @@ group with a link per page.
 | `/shifts/sections` | moved sections, read-only, with their units; the ones still to move are listed apart |
 | `/shifts/sections/move` | move sections to Organization: new units under a Department, or links to existing Section units; the report per section; the JSON export (download or copy); resync the units |
 
+**People.** The rota and a template's default members are picked with the Platform's `UserField` (Platform 1.0.0-preview.15):
+type a name for the tenant's member search, or "Browse…" for the user picker (Organization's when it is installed and
+the user holds `org.read`, starting in the shift's or template's unit; else the Platform's). The API still stores and
+takes user ids. Pages show people by name (`IUserNameService`); an id that is not a member shows as "unknown user"
+with the start of the id, and the rota refusals name people instead of listing ids.
+
 **Time zones.** A unit's shifts are shown and typed on the unit's clock: its own time zone, else the nearest unit
 above it that has one, else UTC (the page says which). Shifts without a unit use the browser's clock.
 

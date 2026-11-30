@@ -295,6 +295,8 @@
       if (_shift is null || _shift.UnitId != shift.UnitId)
         _roles = (await api.ListEffectiveRolesAsync(shift.UnitId)).ToList();
       _automation = await api.GetShiftAutomationAsync(Id);
+      await LoadNamesAsync(shift.Rota.SelectMany(m => new[] { m.UserId, m.CheckedInBy, m.CheckedOutBy })
+        .Append(shift.HandoverBy).Append(shift.CheckedOutBy).Append(shift.EndedBy));
       Show(shift);
       _gone = false;
     }
