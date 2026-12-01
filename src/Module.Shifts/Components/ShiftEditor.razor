@@ -3,7 +3,8 @@
 
 @*
   The shift form shared by "New shift" and "Edit shift": what it is planned for (a unit, or a section that has not
-  moved to the Organization tree), start and end on the clock named under them, and the rota (user ids with a role:
+  moved to the Organization tree), start and end on the clock named under them, and the rota (people with a role, picked
+  with the Platform's UserField, which stores the user id and starts its "Browse…" picker in the shift's unit:
   the role definitions that hold for the shift's unit, or the tenant's). The API checks the rules (end after start,
   at most 24 hours, one lead before publishing, a role the unit has) and answers with the reason.
 *@
@@ -46,11 +47,12 @@
 
   <fieldset class="sh-rota">
     <legend>@L["Rota"]</legend>
-    <p class="sh-muted">@L["Each member by user id, with a role. Publishing needs exactly one lead."]</p>
+    <p class="sh-muted">@L["Each member with a role: type a name, or browse the unit's people. Publishing needs exactly one lead."]</p>
     @foreach (var (row, index) in Form.Rota.Select((r, i) => (r, i)))
     {
       <div class="sh-rota-row" @key="row">
-        <input class="mud-input-slot" aria-label="@L["User id of member {0}", index + 1]" placeholder="@L["User id"]" dir="ltr" @bind="row.UserId" />
+        <div class="sh-rota-user"><UserField Label="@L["Member {0}", index + 1]" Value="@NullIfEmpty(row.UserId)" ValueChanged="v => row.UserId = v ?? string.Empty"
+                                         UnitId="@Form.UnitId?.ToString()" PickerTitle="@L["Choose a member"]" /></div>
         <select class="mud-input-slot" aria-label="@L["Role of member {0}", index + 1]" value="@row.RoleKey" @onchange="e => row.RoleKey = e.Value?.ToString() ?? row.RoleKey">
           @foreach (var option in RoleChoices.For(Roles, row.RoleKey, Arabic, key => L[key]))
           {
@@ -97,4 +99,6 @@
   private static bool Arabic => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 
   private Task Save() => OnSave.InvokeAsync();
+
+  private static string? NullIfEmpty(string id) => string.IsNullOrWhiteSpace(id) ? null : id;
 }

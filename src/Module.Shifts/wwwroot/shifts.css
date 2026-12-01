@@ -64,3 +64,5 @@ button.sh-chip { cursor: pointer; font-family: inherit; }
 .sh-header > .sh-inline { flex: 0 1 360px; }
 .sh-rota-row > input.mud-input-slot, .sh-rota-row > select.mud-input-slot { flex: 1 1 200px; min-width: 0; width: auto; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius, 8px); background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); }
 .sh-rota-row > input.sh-count { flex: 0 0 96px; }
+/* The rota's person: the Platform's UserField (chip, type-ahead and "Browse…"), as wide as the role select or wider. */
+.sh-rota-user { flex: 2 1 280px; min-width: 0; }

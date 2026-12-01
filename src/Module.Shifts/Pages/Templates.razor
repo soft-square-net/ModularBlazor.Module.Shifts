@@ -99,7 +99,8 @@
         @foreach (var (row, index) in _form.Members.Select((r, i) => (r, i)))
         {
           <div class="sh-rota-row" @key="row">
-            <input class="mud-input-slot" aria-label="@L["User id of member {0}", index + 1]" placeholder="@L["User id"]" dir="ltr" @bind="row.UserId" />
+            <div class="sh-rota-user"><UserField Label="@L["Member {0}", index + 1]" Value="@NullIfEmpty(row.UserId)" ValueChanged="v => row.UserId = v ?? string.Empty"
+                                             UnitId="@_form.UnitId.ToString()" PickerTitle="@L["Choose a member"]" /></div>
             <select class="mud-input-slot" aria-label="@L["Role of member {0}", index + 1]" value="@row.RoleKey" @onchange="e => row.RoleKey = e.Value?.ToString() ?? row.RoleKey">
               @foreach (var option in RoleChoices.For(_roles, row.RoleKey, Arabic, key => L[key]))
               {

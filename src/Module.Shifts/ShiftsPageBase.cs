@@ -10,6 +10,7 @@ using soft.square.net.Module.Shifts.Model;
 using soft.square.net.ModularBlazor.Abstractions;
 using soft.square.net.ModularBlazor.Abstractions.Live;
 using soft.square.net.ModularBlazor.Abstractions.MudTail;
+using soft.square.net.ModularBlazor.Abstractions.Users;
 using soft.square.net.WebApi.Modules.Shifts.Client;
 
 namespace soft.square.net.Module.Shifts;
@@ -27,6 +28,9 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
     [Inject] protected IStringLocalizerFactory Texts { get; set; } = default!;
     [Inject] protected AuthenticationStateProvider Auth { get; set; } = default!;
     [Inject] private IServiceProvider Services { get; set; } = default!;
+    [Inject] private IUserNameService UserNames { get; set; } = default!;
+
+    private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
 
     private IStringLocalizer? _l;
     private ShiftLiveTopics? _live;
@@ -90,7 +94,7 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
         if (Busy) return; // the running call loads the page again itself
         try { await load(); }
         catch (AccessTokenNotAvailableException ex) { ex.Redirect(); }
-        catch (Exception e) when (e is ShiftsApiException or HttpRequestException) { Error = Describe(e); }
+        catch (Exception e) when (e is ShiftsApiException or HttpRequestException) { await LoadNamesOfAsync(e); Error = Describe(e); }
         StateHasChanged();
     }
 
@@ -119,6 +123,7 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
         }
         catch (Exception ex)
         {
+            await LoadNamesOfAsync(ex);
             Error = Describe(ex);
             if (toast) await MudTail.ToastAsync(Error, "error");
             return false;
@@ -137,7 +142,7 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
     protected string Describe(Exception ex) => ex switch
     {
         ShiftFormException form => L[form.Message],
-        ShiftsApiException api when RotaRefusal.Of(api.StatusCode, ProblemDetail(api)) is var (text, people) => L[text, people],
+        ShiftsApiException api when RotaRefusal.Of(api.StatusCode, ProblemDetail(api)) is var (text, people) => L[text, People(people)],
         ShiftsApiException { StatusCode: 400 } api when Mentions(api, "no tenant") =>
             L["400: no tenant. Shifts belong to a tenant: sign in to one (your organisation) to manage its shifts."],
         ShiftsApiException { StatusCode: 401 } => L["401: the gateway did not accept the access token. Sign in again."],
@@ -150,6 +155,19 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
         HttpRequestException http => L["The gateway is not reachable ({0}).", http.Message],
         _ => ex.Message,
     };
+
+    /// <summary>The names of the people a rota refusal lists, so <see cref="Describe"/> can show them (never throws).</summary>
+    private async Task LoadNamesOfAsync(Exception ex)
+    {
+        if (ex is ShiftsApiException api && RotaRefusal.Of(api.StatusCode, ProblemDetail(api)) is { People.Length: > 0 } refusal)
+        {
+            try { await LoadNamesAsync(RotaRefusal.Ids(refusal.People)); }
+            catch (Exception) { } // the message then shows them as unknown users
+        }
+    }
+
+    /// <summary>A refusal's people by name, in the page's language.</summary>
+    private string People(string people) => string.Join(Arabic ? "، " : ", ", RotaRefusal.Ids(people).Select(Who));
 
     /// <summary>The "detail" (else "title") of a problem-details response body, if it is one.</summary>
     protected static string? ProblemDetail(ShiftsApiException api)
@@ -172,14 +190,37 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
     private static string? FirstLine(string? text)
         => string.IsNullOrWhiteSpace(text) ? null : text.Split('\n', 2)[0].Trim();
 
-    /// <summary>A short label for a user id: the signed-in user is "you".</summary>
+    /// <summary>
+    /// Looks up the display names of these user ids (one call per page load; the host keeps answers for a few minutes),
+    /// so <see cref="Who"/> can show people by name. Never throws: an id without an answer shows as an unknown user.
+    /// </summary>
+    protected async Task LoadNamesAsync(IEnumerable<string?> userIds)
+    {
+        var wanted = userIds.Where(id => !string.IsNullOrWhiteSpace(id) && id != ClockActor && !_names.ContainsKey(id!)).Distinct().ToList();
+        if (wanted.Count == 0) return;
+        foreach (var (id, name) in await UserNames.ResolveAsync(wanted)) _names[id] = name;
+    }
+
+    /// <summary>The actor the shift clock records for what it does by itself.</summary>
+    private const string ClockActor = "shifts:clock";
+
+    /// <summary>
+    /// A person's label: their name (from <see cref="LoadNamesAsync"/>), "you" for the signed-in user, or "unknown
+    /// user" with the start of the id for an id that is not (any more) a member of the tenant.
+    /// </summary>
     protected string Who(string? userId) => userId switch
     {
         null => "",
-        "shifts:clock" => L["the shift clock"],
-        _ when userId == Me => L["you ({0})", Short(userId)],
-        _ => userId
+        ClockActor => L["the shift clock"],
+        _ when userId == Me => _names.TryGetValue(userId, out var mine) ? L["{0} (you)", mine] : L["you"],
+        _ => _names.TryGetValue(userId, out var name) ? name : L["unknown user ({0})", Short(userId)]
     };
 
-    private static string Short(string id) => id.Length > 8 ? id[..8] + "…" : id;
+    /// <summary>A form's user id as <c>UserField</c> takes it: none for an empty row.</summary>
+    protected static string? NullIfEmpty(string id) => string.IsNullOrWhiteSpace(id) ? null : id;
+
+    private const char LeftToRight = (char)0x2066, PopDirection = (char)0x2069; // Unicode LRI and PDI
+
+    /// <summary>The start of an id, as a left-to-right run of its own (so "…" stays after it in Arabic too).</summary>
+    private static string Short(string id) => LeftToRight + (id.Length > 8 ? id[..8] + "…" : id) + PopDirection;
 }

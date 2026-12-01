@@ -14,12 +14,20 @@ public class RotaRefusalTests
             .ShouldBe((RotaRefusal.NotConfirmed, "a1, b2"));
 
     [Fact]
+    public void People_who_are_not_members_are_named() =>
+        RotaRefusal.Of(400, "Not a member of unit Local News or of a unit above it (with a sign-in identity): a1, b2.")
+            .ShouldBe((RotaRefusal.NotMembers, "a1, b2"));
+
+    [Fact]
+    public void A_refusal_lists_its_user_ids() => RotaRefusal.Ids("a1, b2").ShouldBe(["a1", "b2"]);
+
+    [Fact]
     public void Organization_not_answering() =>
         RotaRefusal.Of(503, "The members of Local News could not be read from Organization (it answered 500). Try again later.")
             .ShouldBe((RotaRefusal.Unreadable, ""));
 
     [Theory]
-    [InlineData(400, "Not a member of unit Local News or of a unit above it (with a sign-in identity): a1.")]
+    [InlineData(400, "Not a member of unit Local News or of a unit above it (with a sign-in identity): .")]
     [InlineData(403, "Managing unit 1 needs shifts.manage on it or on one of its parent units.")]
     [InlineData(503, "Shifts:Organization:BaseUrl is not set: the module cannot read the unit's members to check the rota.")]
     [InlineData(503, "The Organization unit directory could not be read: down")]

@@ -41,7 +41,7 @@ public partial class TextsAndStylesTests
                 keys.AddRange(pattern.Matches(text).Select(m => Regex.Unescape(m.Groups[1].Value)));
         }
 
-        keys.AddRange([RotaRefusal.MayNotReadMembers, RotaRefusal.NotConfirmed, RotaRefusal.Unreadable]);
+        keys.AddRange([RotaRefusal.MayNotReadMembers, RotaRefusal.NotConfirmed, RotaRefusal.NotMembers, RotaRefusal.Unreadable]);
         keys.AddRange(ShiftState.Statuses);
         keys.AddRange(ShiftState.AttendanceStatuses.Select(ShiftState.AttendanceText));
         keys.AddRange(ShiftsNav.Pages.Select(p => p.Title));
