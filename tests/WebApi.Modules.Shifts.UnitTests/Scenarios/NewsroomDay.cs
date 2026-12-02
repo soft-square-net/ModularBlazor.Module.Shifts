@@ -108,14 +108,20 @@ public sealed class NewsroomDay
     }
 
     /// <summary>The current user checks in (or, with <paramref name="userId"/>, checks that person in).</summary>
-    public async Task<ShiftDto> CheckInAsync(Shift shift, string? userId = null) =>
-        Ok(await new CheckInHandler(F.Changes, F.Caller, F.Authority, F.Thresholds, F.Notices).Handle(new CheckInCommand(shift.Id, userId), Ct));
+    public async Task<ShiftDto> CheckInAsync(Shift shift, string? userId = null) => Ok(await TryCheckInAsync(shift, userId));
 
-    public async Task<ShiftDto> CheckOutMemberAsync(Shift shift, string userId) =>
-        Ok(await new CheckOutMemberHandler(F.Changes, F.Caller, F.Authority, F.Notices).Handle(new CheckOutMemberCommand(shift.Id, userId), Ct));
+    public async Task<Result<ShiftDto>> TryCheckInAsync(Shift shift, string? userId = null) =>
+        await new CheckInHandler(F.Changes, F.Caller, F.Authority, F.Thresholds, F.Notices).Handle(new CheckInCommand(shift.Id, userId), Ct);
 
-    public async Task<ShiftDto> HandoverAsync(Shift shift, string note) =>
-        Ok(await new WriteHandoverHandler(F.Changes, F.Caller, F.Notices).Handle(new WriteHandoverCommand(shift.Id, note), Ct));
+    public async Task<ShiftDto> CheckOutMemberAsync(Shift shift, string userId) => Ok(await TryCheckOutMemberAsync(shift, userId));
+
+    public async Task<Result<ShiftDto>> TryCheckOutMemberAsync(Shift shift, string userId) =>
+        await new CheckOutMemberHandler(F.Changes, F.Caller, F.Authority, F.Notices).Handle(new CheckOutMemberCommand(shift.Id, userId), Ct);
+
+    public async Task<ShiftDto> HandoverAsync(Shift shift, string note) => Ok(await TryHandoverAsync(shift, note));
+
+    public async Task<Result<ShiftDto>> TryHandoverAsync(Shift shift, string note) =>
+        await new WriteHandoverHandler(F.Changes, F.Caller, F.Notices).Handle(new WriteHandoverCommand(shift.Id, note), Ct);
 
     public async Task<ShiftDto> CheckOutShiftAsync(Shift shift) =>
         Ok(await new CheckOutShiftHandler(F.Changes, F.Caller, F.Authority, F.Notices).Handle(new CheckOutShiftCommand(shift.Id), Ct));

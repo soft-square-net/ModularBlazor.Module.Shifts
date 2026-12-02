@@ -86,7 +86,7 @@ public class DeskHandoverDay
 
         // 13:30 the lead writes the handover note; only the lead may.
         _day.Go(13, 30);
-        (await Should.ThrowAsync<ShouldAssertException>(() => _day.As(Dina).HandoverAsync(_morning, "not mine to write"))).Message.ShouldContain("writes the handover note");
+        (await _day.As(Dina).TryHandoverAsync(_morning, "not mine to write")).Status.ShouldBe(ResultStatus.Forbidden);
         (await _day.As(Mona).HandoverAsync(_morning, Note)).HandoverNote.ShouldBe(Note);
 
         // 13:40 to 14:05 the evening team arrives; its lead checks the editor in.
@@ -203,10 +203,10 @@ public class DeskHandoverDay
         await _day.As(Dina).CheckInAsync(_morning);
 
         // A colleague on the same shift may not check the editor in, nor the desk out.
-        (await Should.ThrowAsync<ShouldAssertException>(() => _day.As(Dina).CheckInAsync(_morning, Erin))).Message.ShouldContain("lead");
-        (await Should.ThrowAsync<ShouldAssertException>(() => _day.As(Erin).CheckOutMemberAsync(_morning, Dina))).Message.ShouldContain("lead");
+        (await _day.As(Dina).TryCheckInAsync(_morning, Erin)).Status.ShouldBe(ResultStatus.Forbidden);
+        (await _day.As(Erin).TryCheckOutMemberAsync(_morning, Dina)).Status.ShouldBe(ResultStatus.Forbidden);
         // The evening's lead is not the morning's lead.
-        (await Should.ThrowAsync<ShouldAssertException>(() => _day.As(Magdi).CheckInAsync(_morning, Erin))).Message.ShouldContain("lead");
+        (await _day.As(Magdi).TryCheckInAsync(_morning, Erin)).Status.ShouldBe(ResultStatus.Forbidden);
 
         // The morning's lead and the tenant's shift admin may.
         await _day.As(Mona).CheckInAsync(_morning, Erin);
