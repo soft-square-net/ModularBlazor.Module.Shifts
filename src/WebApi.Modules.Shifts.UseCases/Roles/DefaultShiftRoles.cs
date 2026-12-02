@@ -17,7 +17,7 @@ public static class DefaultShiftRoles
     public static IReadOnlyList<ShiftRoleDefinition> Create() =>
     [
         ShiftRoleDefinition.Create(Manager, "Manager", "مدير الوردية", ["content.accept", "content.assign", "content.transfer", "content.return"], isLead: true, null),
-        ShiftRoleDefinition.Create(Desk, "Desk", "الديسك", ["content.publish", "content.return"], isLead: false, null),
+        ShiftRoleDefinition.Create(Desk, "Desk", "الديسك", ["content.publish", "content.publish-override", "content.return"], isLead: false, null),
         ShiftRoleDefinition.Create(Editor, "Editor", "محرر", ["content.review"], isLead: false, null)
     ];
 }

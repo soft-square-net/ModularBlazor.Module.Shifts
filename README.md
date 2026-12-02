@@ -252,7 +252,18 @@ letters, digits and dashes), `nameEn`, `nameAr`, `permissions`, `isLead` and `un
   tenant-wide one. A shift with no unit (or whose unit is not cached) sees the tenant-wide definitions only. A unit can
   add roles of its own (`photo-editor` for one Department) or override a tenant role (Sport's own `desk`).
 - **Seeding.** A tenant with no definitions at all gets `manager` (lead), `desk` and `editor`, with the permissions the
-  old roles had (`ShiftRolesInitializer`, on every module load; an empty table only).
+  old roles had plus the desk's `content.publish-override` (`ShiftRolesInitializer`, on every module load; an empty
+  table only). A tenant seeded earlier keeps its rows: an admin adds `content.publish-override` to its `desk` (which
+  rewrites the grants of its published shifts that have not ended).
+
+  | Key | Lead | Content permissions |
+  | --- | --- | --- |
+  | `manager` | yes | `content.accept`, `content.assign`, `content.transfer`, `content.return` |
+  | `desk` | no | `content.publish`, `content.publish-override`, `content.return` |
+  | `editor` | no | `content.review` |
+
+  `content.publish-override` lets the desk on shift publish an item that a publish check (SEO, for example) blocks,
+  with a reason that Content records; it is granted on the shift's scopes like the others.
 - **The rota** sends `roleKey` per member. The old names still work (`Manager` is read as `manager`). The member keeps
   the role's lead flag (`isLead`): a Draft may have no lead, there is never more than one, and publishing (and every
   change to a published shift) needs exactly one.
@@ -437,7 +448,7 @@ Units come from Organization, which the playground does not run. Planning a unit
 `Shifts:Organization:BaseUrl` for the rota check (without it: 503), and a fresh playground has no sections, so
 planning needs Organization or a stand-in that serves `/api/organization/local/*`.
 
-A member who checks in to a published shift gets `content.*` grants (accept, assign, review, publish, ...) on the
+A member who checks in to a published shift gets `content.*` grants (accept, assign, review, publish, publish-override, ...) on the
 shift's scopes until they check out; they matter once the Content module is installed next to this one.
 
 In Development the platform seeds the dev tenants `acme` and `globex` on the playground's server. The playground gives
