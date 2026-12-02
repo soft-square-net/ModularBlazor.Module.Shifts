@@ -46,8 +46,8 @@ public class RoleResolution
         fixture.RoleRows.Add(Desk(Department, "content.review"));
 
         (await fixture.Roles.ForUnitAsync(Sport, Ct)).PermissionsOf("desk").ShouldBe(["content.review"]);
-        (await fixture.Roles.ForUnitAsync(null, Ct)).PermissionsOf("desk").ShouldBe(["content.publish", "content.return"]);
-        (await fixture.Roles.ForUnitAsync(Guid.NewGuid(), Ct)).PermissionsOf("desk").ShouldBe(["content.publish", "content.return"]); // not cached
+        (await fixture.Roles.ForUnitAsync(null, Ct)).PermissionsOf("desk").ShouldBe(["content.publish", "content.publish-override", "content.return"]);
+        (await fixture.Roles.ForUnitAsync(Guid.NewGuid(), Ct)).PermissionsOf("desk").ShouldBe(["content.publish", "content.publish-override", "content.return"]); // not cached
         (await fixture.Roles.ForUnitAsync(null, Ct)).PermissionsOf("gone").ShouldBeEmpty();
     }
 
@@ -81,7 +81,7 @@ public class RoleResolution
         var roles = DefaultShiftRoles.Create().ToDictionary(r => r.Key);
 
         roles["manager"].Permissions.ShouldBe(["content.accept", "content.assign", "content.return", "content.transfer"]);
-        roles["desk"].Permissions.ShouldBe(["content.publish", "content.return"]);
+        roles["desk"].Permissions.ShouldBe(["content.publish", "content.publish-override", "content.return"]);
         roles["editor"].Permissions.ShouldBe(["content.review"]);
         roles.Values.Count(r => r.IsLead).ShouldBe(1);
     }
