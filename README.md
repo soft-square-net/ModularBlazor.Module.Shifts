@@ -252,18 +252,26 @@ letters, digits and dashes), `nameEn`, `nameAr`, `permissions`, `isLead` and `un
   tenant-wide one. A shift with no unit (or whose unit is not cached) sees the tenant-wide definitions only. A unit can
   add roles of its own (`photo-editor` for one Department) or override a tenant role (Sport's own `desk`).
 - **Seeding.** A tenant with no definitions at all gets `manager` (lead), `desk` and `editor`, with the permissions the
-  old roles had plus the desk's `content.publish-override` (`ShiftRolesInitializer`, on every module load; an empty
-  table only). A tenant seeded earlier keeps its rows: an admin adds `content.publish-override` to its `desk` (which
-  rewrites the grants of its published shifts that have not ended).
+  old roles had plus the desk's `content.publish-override` and rich text for all three (`ShiftRolesInitializer`, on
+  every module load; an empty table only).
 
   | Key | Lead | Content permissions |
   | --- | --- | --- |
-  | `manager` | yes | `content.accept`, `content.assign`, `content.transfer`, `content.return` |
-  | `desk` | no | `content.publish`, `content.publish-override`, `content.return` |
-  | `editor` | no | `content.review` |
+  | `manager` | yes | `content.accept`, `content.assign`, `content.transfer`, `content.return`, `content.richtext.full` |
+  | `desk` | no | `content.publish`, `content.publish-override`, `content.return`, `content.richtext.full` |
+  | `editor` | no | `content.review`, `content.richtext.full` |
 
   `content.publish-override` lets the desk on shift publish an item that a publish check (SEO, for example) blocks,
-  with a reason that Content records; it is granted on the shift's scopes like the others.
+  with a reason that Content records. `content.richtext.full` lets a member format rich text (links, headings, lists and
+  quotes besides bold, italic and underline) in the content of the shift. Both are granted on the shift's scopes like
+  the others.
+- **Upgrading a tenant seeded earlier.** The `RichTextRoleDefaults` migration adds `content.richtext.full` once to the
+  tenant-wide `manager`, `desk` and `editor` whose permissions are still a seeded default (the desk with or without
+  `content.publish-override`). A role an admin changed, and a unit's own role, keeps its permissions: add it there if
+  its members should format text. When the module starts, the shift clock rewrites the grants of the published shifts
+  that have not ended. A tenant whose desk lacks `content.publish-override` still adds that one by hand.
+  Install the Content version that declares `content.richtext.full` before this one: without it, saving a role that
+  holds the permission is refused (400, not in the permission catalog).
 - **The rota** sends `roleKey` per member. The old names still work (`Manager` is read as `manager`). The member keeps
   the role's lead flag (`isLead`): a Draft may have no lead, there is never more than one, and publishing (and every
   change to a published shift) needs exactly one.

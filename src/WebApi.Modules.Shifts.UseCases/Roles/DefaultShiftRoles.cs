@@ -7,6 +7,8 @@ namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Roles;
 /// with the same content permissions. The permission names belong to the content module (its ContentPermissions); they
 /// are plain strings, so neither module references the other. They are seeded once per tenant (when it has no role
 /// definitions at all, see <see cref="SeedShiftRoles"/>); after that they are ordinary rows an admin may change.
+/// All three hold <c>content.richtext.full</c>; the <c>RichTextRoleDefaults</c> migration added it once to tenants
+/// seeded earlier whose tenant-wide roles were still unchanged.
 /// </summary>
 public static class DefaultShiftRoles
 {
@@ -16,9 +18,9 @@ public static class DefaultShiftRoles
 
     public static IReadOnlyList<ShiftRoleDefinition> Create() =>
     [
-        ShiftRoleDefinition.Create(Manager, "Manager", "مدير الوردية", ["content.accept", "content.assign", "content.transfer", "content.return"], isLead: true, null),
-        ShiftRoleDefinition.Create(Desk, "Desk", "الديسك", ["content.publish", "content.publish-override", "content.return"], isLead: false, null),
-        ShiftRoleDefinition.Create(Editor, "Editor", "محرر", ["content.review"], isLead: false, null)
+        ShiftRoleDefinition.Create(Manager, "Manager", "مدير الوردية", ["content.accept", "content.assign", "content.transfer", "content.return", "content.richtext.full"], isLead: true, null),
+        ShiftRoleDefinition.Create(Desk, "Desk", "الديسك", ["content.publish", "content.publish-override", "content.return", "content.richtext.full"], isLead: false, null),
+        ShiftRoleDefinition.Create(Editor, "Editor", "محرر", ["content.review", "content.richtext.full"], isLead: false, null)
     ];
 }
 

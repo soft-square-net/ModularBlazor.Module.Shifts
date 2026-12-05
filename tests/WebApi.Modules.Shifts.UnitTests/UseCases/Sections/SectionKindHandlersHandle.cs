@@ -38,7 +38,7 @@ public class SectionKindHandlersHandle
         await fixture.ShiftGrants.WriteAsync(shift, department, Ct);
 
         var grants = fixture.WrittenGrants(shift);
-        grants.Count.ShouldBe(4 + 3 + 1); // the Manager, Desk and Editor permissions once each: a single scope
+        grants.Count.ShouldBe(5 + 4 + 2); // the Manager, Desk and Editor permissions once each: a single scope
         grants.ShouldAllBe(g => g.Scope == "section:1");
         grants.ShouldContain(new NewGrant(ShiftBuilder.Desk, "content.publish", "section:1", shift.StartsAt, shift.EndsAt + ShiftBuilder.Grace));
     }

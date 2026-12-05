@@ -53,8 +53,8 @@ public class PublishShiftHandlerHandle
         await _fixture.ShiftGrants.WriteAsync(shift, _fixture.Section, TestContext.Current.CancellationToken);
 
         var grants = _fixture.WrittenGrants(shift);
-        // Manager: accept, assign, transfer, return; Desk: publish, publish-override, return; Editor: review. Two categories each.
-        grants.Count.ShouldBe((4 + 3 + 1) * 2);
+        // Manager: accept, assign, transfer, return; Desk: publish, publish-override, return; Editor: review; all three: rich text. Two categories each.
+        grants.Count.ShouldBe((5 + 4 + 2) * 2);
         var end = shift.EndsAt + ShiftBuilder.Grace;
         grants.ShouldContain(new NewGrant(ShiftBuilder.Editor, "content.review", "category:politics", shift.StartsAt, end));
         grants.ShouldContain(new NewGrant(ShiftBuilder.Desk, "content.publish", "category:economy", shift.StartsAt, end));

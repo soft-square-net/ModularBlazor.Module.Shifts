@@ -144,7 +144,7 @@ public class RoleDefinitionHandlersHandle
 
         deleted.IsSuccess.ShouldBeTrue();
         _fixture.WrittenGrants(shift).Where(g => g.UserId == ShiftBuilder.Desk).Select(g => g.Permission).Distinct()
-            .ShouldBe(["content.publish", "content.publish-override", "content.return"], ignoreOrder: true);
+            .ShouldBe(["content.publish", "content.publish-override", "content.return", "content.richtext.full"], ignoreOrder: true);
     }
 
     [Fact]
