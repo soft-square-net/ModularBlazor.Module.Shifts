@@ -12,6 +12,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\WebApi.Modules.Shifts.Infrastructure\WebApi.Modules.Shifts.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\WebApi.Modules.Shifts.UseCases\WebApi.Modules.Shifts.UseCases.csproj" />
+    <!-- The lookups (ShiftsLookups) are declared in the Web layer. Not in UnitTests: Web brings Infrastructure's
+         MySQL packages, whose root namespace Org (BouncyCastle) hides the OrgUnits.Org the unit tests use. -->
+    <ProjectReference Include="..\..\src\WebApi.Modules.Shifts.Web\WebApi.Modules.Shifts.Web.csproj" />
   </ItemGroup>
 
 </Project>
