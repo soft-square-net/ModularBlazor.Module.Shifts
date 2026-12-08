@@ -6,8 +6,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\WebApi.Modules.Shifts.Core\WebApi.Modules.Shifts.Core.csproj" />
     <ProjectReference Include="..\..\src\WebApi.Modules.Shifts.UseCases\WebApi.Modules.Shifts.UseCases.csproj" />
-    <!-- The lookups (ShiftsLookups) are declared in the Web layer. -->
-    <ProjectReference Include="..\..\src\WebApi.Modules.Shifts.Web\WebApi.Modules.Shifts.Web.csproj" />
   </ItemGroup>
 
 </Project>

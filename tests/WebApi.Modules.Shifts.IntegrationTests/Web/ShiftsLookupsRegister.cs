@@ -6,7 +6,7 @@ using soft.square.net.WebApi.Modules.Shifts.Core.TemplateAggregate;
 using soft.square.net.WebApi.Modules.Shifts.UseCases;
 using soft.square.net.WebApi.Modules.Shifts.Web;
 
-namespace soft.square.net.WebApi.Modules.Shifts.UnitTests.Web;
+namespace soft.square.net.WebApi.Modules.Shifts.IntegrationTests.Web;
 
 /// <summary>
 /// What Shifts declares in its lookups (<c>shifts.sections</c>, <c>.departments</c>, <c>.roles</c>, <c>.templates</c>),
