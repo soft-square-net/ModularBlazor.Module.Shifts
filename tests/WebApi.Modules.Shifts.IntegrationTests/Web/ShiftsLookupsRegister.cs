@@ -153,5 +153,7 @@ public sealed class ShiftsLookupsRegister
         public ILookupDefinitionBuilder<T> Permission(string permission) { d.Permission = permission; return this; }
         public ILookupDefinitionBuilder<T> Label(string label, string? description = null) { d.Label = label; return this; }
         public ILookupDefinitionBuilder<T> Source(Func<IServiceProvider, IQueryable<T>> source) => this;
+        public ILookupDefinitionBuilder<T> FieldLabel(string property, string culture, string label) => this;
+        public ILookupDefinitionBuilder<T> ColumnDisplay(string property, string display) => this;
     }
 }
