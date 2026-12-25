@@ -8,6 +8,7 @@ using soft.square.net.WebApi.Modules.Shifts.Infrastructure.Data;
 using soft.square.net.WebApi.Modules.Shifts.Infrastructure.Live;
 using soft.square.net.WebApi.Modules.Shifts.Infrastructure.Organization;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Tasks;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Units;
 
 namespace soft.square.net.WebApi.Modules.Shifts.Infrastructure;
@@ -20,7 +21,8 @@ public static class InfrastructureServiceExtensions
     /// <item>the tenant DbContext, and through it <c>IRepository&lt;T&gt;</c> / <c>IReadRepository&lt;T&gt;</c> for every
     /// aggregate root and the domain event dispatcher (the connection comes from the tenant);</item>
     /// <item>integration events: the outbox (<c>shifts.*</c>) and the inbox with the <c>org.*</c> handler
-    /// (<see cref="OrgEventsHandler.Patterns"/>, also in the manifest's Subscriptions);</item>
+    /// (<see cref="OrgEventsHandler.Patterns"/>, also in the manifest's Subscriptions); every module's work-item events, recorded for the
+    /// reports (<see cref="WorkItemEventsHandler"/>);</item>
     /// <item>the unit cache's store, the HTTP access to Organization (settings <c>Shifts:Organization</c>) and the cache's
     /// first fill per tenant, registered after the migrations so it runs on a migrated database;</item>
     /// <item>the default role definitions, seeded per tenant (also after the migrations);</item>
@@ -36,6 +38,8 @@ public static class InfrastructureServiceExtensions
         services.AddTenantDbContext<ShiftsDbContext>();
         services.AddIntegrationEvents<ShiftsDbContext>(o => o.Source = "shifts");
         foreach (var pattern in OrgEventsHandler.Patterns) services.AddIntegrationHandler<OrgEventsHandler>(pattern);
+        foreach (var pattern in WorkItemEventsHandler.Patterns) services.AddIntegrationHandler<WorkItemEventsHandler>(pattern);
+        services.AddScoped<ITrackedTaskStore, EfTrackedTaskStore>();
 
         services.AddScoped<IUnitCacheStore, EfUnitCacheStore>();
         services.AddSingleton<OrganizationHttp>();

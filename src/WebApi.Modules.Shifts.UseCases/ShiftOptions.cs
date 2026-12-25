@@ -32,6 +32,17 @@ public sealed class ShiftOptions
     /// <summary>How often the clock (absences, automatic check-outs, ends) runs for each tenant. Default one minute.</summary>
     public TimeSpan ClockInterval { get; set; } = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// Work-item types the reports do not record, as <c>module:type</c>, comma separated: things to read, not to work on.
+    /// Default: the notices of the Impersonation module.
+    /// </summary>
+    public string IgnoredTasks { get; set; } = DefaultIgnoredTasks;
+
+    public const string DefaultIgnoredTasks = "impersonation:notice";
+
+    public bool IsIgnoredTask(string module, string type) =>
+        IgnoredTasks.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Contains($"{module}:{type}", StringComparer.Ordinal);
+
     /// <summary>The module's thresholds, before any unit's or section's override.</summary>
     public AttendanceThresholds Thresholds => new(EarlyCheckIn, LateAfter, AbsentAfter, OvertimeAfter, CheckoutGrace);
 }

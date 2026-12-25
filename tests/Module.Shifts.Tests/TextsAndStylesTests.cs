@@ -44,6 +44,10 @@ public partial class TextsAndStylesTests
         keys.AddRange([RotaRefusal.MayNotReadMembers, RotaRefusal.NotConfirmed, RotaRefusal.NotMembers, RotaRefusal.Unreadable, OverlapRefusal.Text]);
         keys.AddRange(ChildShifts.Texts);
         keys.AddRange(CloneWarning.Texts);
+        keys.AddRange(ReportTables.Texts);
+        keys.AddRange(ReportKind.All.SelectMany(k => new[] { k.Title, k.Help }));
+        keys.AddRange(ReportKind.Outcomes.Concat(ReportKind.States).Select(t => t.Text));
+        keys.AddRange(["Choose the first and the last day.", "The last day is before the first.", "A report covers at most 366 days."]); // ReportParameters.Problem
         keys.AddRange(ShiftState.Statuses);
         keys.AddRange(ShiftState.AttendanceStatuses.Select(ShiftState.AttendanceText));
         keys.AddRange(ShiftsNav.Pages.Select(p => p.Title));
@@ -61,6 +65,7 @@ public partial class TextsAndStylesTests
         var assembly = typeof(ShiftsPageBase).Assembly;
         keys.AddRange(assembly.GetCustomAttributes<MenuLinkAttribute>().Select(a => a.Title));
         keys.AddRange(assembly.GetCustomAttributes<MenuGroupAttribute>().Select(a => a.Title));
+        keys.AddRange(assembly.GetTypes().Select(t => t.GetCustomAttribute<ClientDialogAttribute>()?.Title).OfType<string>());
         keys.Add(assembly.GetCustomAttribute<ClientModuleAttribute>()!.NavTitle!);
         return [.. keys.Where(k => !string.IsNullOrEmpty(k)).Distinct()];
     }
@@ -150,7 +155,7 @@ public partial class TextsAndStylesTests
             .SelectMany(t => t.GetCustomAttributes<Microsoft.AspNetCore.Components.RouteAttribute>())
             .Select(r => r.Template).Order(StringComparer.Ordinal).ToList();
 
-        routes.ShouldBe(["/shifts", "/shifts/attendance", "/shifts/mine", "/shifts/roles", "/shifts/sections",
+        routes.ShouldBe(["/shifts", "/shifts/attendance", "/shifts/mine", "/shifts/reports", "/shifts/roles", "/shifts/sections",
             "/shifts/sections/move", "/shifts/templates", "/shifts/{Id:int}"]);
     }
 }

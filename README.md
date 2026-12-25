@@ -83,6 +83,7 @@ group with a link per page.
 | `/shifts` | the planner: a unit picked from the cached Organization tree and one week of its shifts (and, unless switched off, of the units below it) on the unit's clock; "Shifts without a unit" for sections that have not moved; "New shift" (also per day) and the overdue shifts |
 | `/shifts/mine` | my shifts, with check-in and "check me out", for any signed-in user: no shifts permission is needed. Each shift brings its unit's names and clock (`unitInfo`); the title links to the shift's page only for someone who may open it |
 | `/shifts/{id}` | one shift: the attendance board (status and check-in or check-out per member), role names from `/roles/effective`, the handover card, timings, publish, edit, check out the shift, delete |
+| `/shifts/reports` | the reports on shifts, editors and their tasks: a list of reports, each opening a dialog with its parameters; the result as a table and a CSV file ([Reports](#reports)) |
 | `/shifts/templates` | a unit's templates: create, edit, delete, and clone into a date, with the clone's warnings and a link to the draft |
 | `/shifts/roles` | role definitions: list, add, edit, delete. For the 409s it says what to do: a role in use needs an heir (it offers a tenant-wide one), and a refused lead-flag change can be dropped or become a new role. Permissions come from the platform's catalog (typed by hand without `access.grants.manage`) |
 | `/shifts/attendance` | a unit's attendance overrides (`GET`/`PUT /units/{id}/attendance`) and the values in force |
@@ -463,6 +464,33 @@ Every change sends `shift.changed` `{ shiftId }` on the topic `shifts:shift:{id}
 (`PublishToUnitAsync(unitPath, …)`). The manifest declares the topic kind `shift` (`shifts.view`); its scope resolver
 gives the scopes of the shift's unit, so a grant on a Department covers its Sections' shifts. The same message also
 goes to `user:{id}` of each person on the rota (and of those a change took off it), which only that user may follow.
+
+## Reports
+
+`shifts.manage`, on the unit asked for; without a unit, a report covers the units the caller manages. `from` and `to` are
+instants, at most 366 days apart, and a shift belongs to the period it starts in. A unit includes the units below it.
+
+| Request | A row for each |
+| --- | --- |
+| `GET /api/shifts/reports/shifts?from=&to=&unitId=` | shift: people, attendance, hours worked, tasks received, finished and passed on |
+| `GET …/reports/attendance` (`userId`, `status`) | person on a published shift: check-in, check-out, status |
+| `GET …/reports/hours` (`userId`) | person: shifts, planned and worked minutes, late, absent |
+| `GET …/reports/editors` (`userId`, `roleKey`) | person: tasks received, finished, passed on, open, late, average time |
+| `GET …/reports/tasks` (`userId`, `outcome`) | stretch of time a person had a task (at most 2000) |
+| `GET …/reports/shifts/{id}/tasks` | the same, for the people of one shift while they were checked in |
+
+- **Where tasks come from.** The module records the platform's work-item events (`assigned`, `state-changed`, `removed`)
+  of every module, in `tracked_tasks` and `tracked_task_steps`. It needs no other module. Which states are final, the
+  names and the page links come from the modules' work-item types when a report runs.
+- **Since when.** Only events that arrive after this version is installed are recorded; `tasksSince` is the first.
+- **Outcomes.** `finished`: the task reached a final state while the person had it. `passed-on`: it left them for someone
+  else, or for no one (an editor who hands in). `removed`: it was deleted. `open`: they still have it.
+- **Worked time** ends at the shift's end for a member who is still in or whom the clock checked out.
+- **Rights.** A task of a unit outside the report, or of no unit, is left out of a report that is limited to units;
+  `leftOut` counts those of the people on its shifts. A caller with `shifts.manage` on the whole tenant who asks for no
+  unit sees every task. The shift summary shows only counts, so it counts all tasks of its people.
+- **Setting** `Shifts:IgnoredTasks`: work-item types not to record, `module:type`, comma separated (default
+  `impersonation:notice`).
 
 ## Developing
 

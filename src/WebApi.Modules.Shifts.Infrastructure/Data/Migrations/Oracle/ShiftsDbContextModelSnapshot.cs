@@ -8,7 +8,7 @@ using soft.square.net.WebApi.Modules.Shifts.Infrastructure.Data;
 
 #nullable disable
 
-namespace soft.square.net.WebApi.Modules.Shifts.Infrastructure.Migrations.Oracle
+namespace soft.square.net.WebApi.Modules.Shifts.Infrastructure.Data.Migrations.Oracle
 {
     [DbContext(typeof(ShiftsDbContext))]
     partial class ShiftsDbContextModelSnapshot : ModelSnapshot
@@ -364,6 +364,117 @@ namespace soft.square.net.WebApi.Modules.Shifts.Infrastructure.Migrations.Oracle
                     b.ToTable("shifts_shift_members", (string)null);
                 });
 
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Shifts.Core.TaskAggregate.TaskStep", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(10)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AssigneeId")
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<string>("AssigneeKind")
+                        .HasMaxLength(16)
+                        .HasColumnType("NVARCHAR2(16)");
+
+                    b.Property<DateTimeOffset?>("DueAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<DateTimeOffset>("From")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("StartedAt");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("NVARCHAR2(100)");
+
+                    b.Property<string>("StateKey")
+                        .IsRequired()
+                        .HasMaxLength(230)
+                        .HasColumnType("NVARCHAR2(230)");
+
+                    b.Property<int?>("TaskId")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<DateTimeOffset?>("To")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("EndedAt");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("From");
+
+                    b.HasIndex("TaskId");
+
+                    b.HasIndex("AssigneeId", "From");
+
+                    b.ToTable("shifts_tracked_task_steps", (string)null);
+                });
+
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Shifts.Core.TaskAggregate.TrackedTask", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(10)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<long?>("Sequence")
+                        .HasColumnType("NUMBER(19)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("NVARCHAR2(500)");
+
+                    b.Property<string>("Titles")
+                        .HasMaxLength(2000)
+                        .HasColumnType("NVARCHAR2(2000)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)");
+
+                    b.Property<Guid?>("UnitId")
+                        .HasColumnType("RAW(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Module", "Type", "ItemId")
+                        .IsUnique();
+
+                    b.ToTable("shifts_tracked_tasks", (string)null);
+                });
+
             modelBuilder.Entity("soft.square.net.WebApi.Modules.Shifts.Core.TemplateAggregate.ShiftTemplate", b =>
                 {
                     b.Property<int>("Id")
@@ -584,6 +695,14 @@ namespace soft.square.net.WebApi.Modules.Shifts.Infrastructure.Migrations.Oracle
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Shifts.Core.TaskAggregate.TaskStep", b =>
+                {
+                    b.HasOne("soft.square.net.WebApi.Modules.Shifts.Core.TaskAggregate.TrackedTask", null)
+                        .WithMany("Steps")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
             modelBuilder.Entity("soft.square.net.WebApi.Modules.Shifts.Core.TemplateAggregate.ShiftTemplateMember", b =>
                 {
                     b.HasOne("soft.square.net.WebApi.Modules.Shifts.Core.TemplateAggregate.ShiftTemplate", null)
@@ -608,6 +727,11 @@ namespace soft.square.net.WebApi.Modules.Shifts.Infrastructure.Migrations.Oracle
             modelBuilder.Entity("soft.square.net.WebApi.Modules.Shifts.Core.ShiftAggregate.Shift", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Shifts.Core.TaskAggregate.TrackedTask", b =>
+                {
+                    b.Navigation("Steps");
                 });
 
             modelBuilder.Entity("soft.square.net.WebApi.Modules.Shifts.Core.TemplateAggregate.ShiftTemplate", b =>

@@ -1,0 +1,202 @@
+@page "/shifts/reports"
+@inherits ShiftsPageBase
+@inject IModuleDialogs Dialogs
+
+@*
+  Reports on shifts, editors and their tasks (GET /api/shifts/reports/…): a list of reports; each opens the dialog
+  "Module.Shifts/report" for its period, unit and other choices, and its result shows below the list, as a table to read
+  or to download as CSV. The API limits every report to the units the caller manages.
+*@
+
+<PageHeader Title="@L["Shift reports"]" />
+
+<div class="mud-container sh-page">
+  <ShiftsNav Current="reports" />
+
+  <section class="mud-paper mud-elevation-1 sh-card" aria-label="@L["Reports"]">
+    <ul class="mud-list">
+      @foreach (var kind in ReportKind.All)
+      {
+        <li @key="kind.Key">
+          <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-medium" disabled="@Busy"
+                  aria-haspopup="dialog" aria-describedby="sh-r-@kind.Key" @onclick="() => AskAsync(kind)">@L[kind.Title]</button>
+          <span id="sh-r-@kind.Key" class="sh-muted">@L[kind.Help]</span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 sh-error" role="alert" dir="auto">@Error</p>
+  }
+  else if (Busy)
+  {
+    <p class="sh-muted" role="status">@L["Loading…"]</p>
+  }
+
+  @if (_result is { } result)
+  {
+    <section class="mud-paper mud-elevation-1 sh-card" aria-labelledby="sh-r-title">
+      <div class="sh-card-head">
+        <h2 id="sh-r-title" class="mud-typography mud-typography-h6" tabindex="-1" @ref="_heading">@L[result.Kind.Title]</h2>
+        <div class="sh-actions">
+          <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" disabled="@Busy" @onclick="() => AskAsync(result.Kind)">@L["Change the choices"]</button>
+          @if (result.Table.Rows.Count > 0)
+          {
+            <a class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" href="@result.CsvLink" download="@result.FileName">@L["Download as CSV"]</a>
+          }
+        </div>
+      </div>
+      <div class="sh-facts">
+        @foreach (var fact in result.Facts)
+        {
+          <span class="sh-chip"><bdi>@fact</bdi></span>
+        }
+      </div>
+
+      @if (result.Table.Rows.Count == 0)
+      {
+        <p role="status">@L["Nothing to report for these choices."]</p>
+      }
+      else
+      {
+        <div class="sh-scroll" tabindex="0" role="region" aria-labelledby="sh-r-title">
+          <table class="sh-table">
+            <thead><tr>@foreach (var column in result.Table.Columns) { <th scope="col">@column</th> }</tr></thead>
+            <tbody>
+              @foreach (var row in result.Table.Rows)
+              {
+                <tr>@foreach (var cell in row) { <td>@Cell(cell)</td> }</tr>
+              }
+            </tbody>
+            @if (result.Table.Totals is { } totals)
+            {
+              <tfoot><tr>@foreach (var cell in totals) { <th scope="col">@Cell(cell)</th> }</tr></tfoot>
+            }
+          </table>
+        </div>
+      }
+      @foreach (var note in result.Notes)
+      {
+        <p class="sh-muted">@note</p>
+      }
+    </section>
+  }
+</div>
+
+@code {
+  private sealed record Result(ReportKind Kind, IReadOnlyList<string> Facts, ReportTable Table, string CsvLink, string FileName, IReadOnlyList<string> Notes);
+
+  private readonly Dictionary<string, ReportParameters> _last = [];
+  private Result? _result;
+  private IReadOnlyList<RoleDefinitionDto> _roles = [];
+  private ElementReference _heading;
+  private bool _focus;
+
+  private RenderFragment Cell(ReportCell cell) => __builder =>
+  {
+    if (cell.Href is { } href)
+    {
+      <a href="@href"><bdi dir="@(cell.Ltr ? "ltr" : "auto")">@cell.Text</bdi></a>
+    }
+    else if (cell.Warn)
+    {
+      <strong class="sh-error"><bdi dir="@(cell.Ltr ? "ltr" : "auto")">@cell.Text</bdi></strong>
+    }
+    else
+    {
+      <bdi dir="@(cell.Ltr ? "ltr" : "auto")">@cell.Text</bdi>
+    }
+  };
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!_focus) return;
+    _focus = false;
+    await _heading.FocusAsync(); // the result is below the list: bring it into view, and to a screen reader
+  }
+
+  private async Task AskAsync(ReportKind kind)
+  {
+    var start = _last.GetValueOrDefault(kind.Key) ?? ReportParameters.For(kind.Key, DateOnly.FromDateTime(DateTime.Now));
+    var answer = await Dialogs.ShowAsync(ReportDialog.DialogId, start, new DialogOptions { Title = L[kind.Title] });
+    if (answer.Canceled || answer.As<ReportParameters>() is not { } chosen) return;
+    _last[kind.Key] = chosen;
+    _result = null;
+    _focus = await RunAsync(() => LoadAsync(kind, chosen), toast: false);
+    if (_focus) StateHasChanged();
+  }
+
+  private async Task LoadAsync(ReportKind kind, ReportParameters p)
+  {
+    if (Units.Count == 0) await LoadUnitsAsync();
+    var zone = ClockOf(p.UnitId);
+    var (from, to) = p.Window(zone.Zone);
+    var names = new ReportNames(key => L[key], Who, UnitName, key => RoleChoices.Name(_roles, key, Arabic, text => L[text]), id => ClockOf(id ?? p.UnitId).Zone, Arabic);
+    ReportTable table;
+    DateTimeOffset? since = null;
+    var (leftOut, truncated, tasks) = (0, false, false);
+    try
+    {
+      switch (kind.Key)
+      {
+        case ReportKind.Shifts:
+          var shifts = await Api.GetShiftsReportAsync(from, to, p.UnitId);
+          table = ReportTables.Of(shifts, names);
+          (tasks, since) = (true, shifts.TasksSince);
+          break;
+        case ReportKind.Attendance:
+          var attendance = await Api.GetAttendanceReportAsync(from, to, p.UnitId, p.UserId, p.Status);
+          _roles = await Api.ListRolesAsync();
+          await LoadNamesAsync(attendance.Rows.Select(r => r.UserId));
+          table = ReportTables.Of(attendance, names);
+          break;
+        case ReportKind.Hours:
+          var hours = await Api.GetHoursReportAsync(from, to, p.UnitId, p.UserId);
+          await LoadNamesAsync(hours.Rows.Select(r => r.UserId));
+          table = ReportTables.Of(hours, names);
+          break;
+        case ReportKind.Editors:
+          var editors = await Api.GetEditorsReportAsync(from, to, p.UnitId, p.UserId, p.RoleKey);
+          if (p.RoleKey is not null) _roles = await Api.ListRolesAsync();
+          await LoadNamesAsync(editors.Rows.Select(r => r.UserId));
+          table = ReportTables.Of(editors, names);
+          (tasks, since, leftOut) = (true, editors.TasksSince, editors.LeftOut);
+          break;
+        default:
+          var list = kind.Key == ReportKind.ShiftTasks
+            ? await Api.GetShiftTasksReportAsync(p.ShiftId!.Value)
+            : await Api.GetTasksReportAsync(from, to, p.UnitId, p.UserId, p.Outcome);
+          await LoadNamesAsync(list.Rows.Select(r => r.UserId));
+          table = ReportTables.Of(list, names);
+          (tasks, since, leftOut, truncated) = (true, list.TasksSince, list.LeftOut, list.Truncated);
+          break;
+      }
+    }
+    catch (ShiftsApiException e) when (e.StatusCode == 403)
+    {
+      throw new ShiftFormException("You can report only on units whose shifts you manage.");
+    }
+
+    await LoadNamesAsync([p.UserId]);
+    var notes = new List<string>();
+    if (truncated) notes.Add(L["There are more tasks than the {0} shown. Choose a shorter period or a unit to see the rest.", table.Rows.Count]);
+    if (leftOut > 0) notes.Add(L["{0} tasks of these people are not shown: they belong to no unit, or to a unit outside this report.", leftOut]);
+    if (tasks && since is null) notes.Add(L["No task has been recorded yet: they are recorded from the day this version was installed."]);
+    else if (tasks && since > from) notes.Add(L["Tasks are recorded since {0}; earlier ones are not in the report.", ZoneTime.Stamp(since.Value, zone.Zone)]);
+    if (table.Rows.Count > 0) notes.Add(L["Times are on each unit's clock; without a unit: {0}.", zone.Name]);
+    _result = new Result(kind, Facts(kind, p, names), table, table.ToCsvLink(), $"{kind.Key}-{p.From}-{p.To}.csv", notes);
+  }
+
+  private List<string> Facts(ReportKind kind, ReportParameters p, ReportNames names)
+  {
+    if (kind.Asks(ReportFields.Shift)) return [L["Shift #{0}", p.ShiftId!]];
+    List<string> facts = [L["{0} to {1}", p.From, p.To], p.UnitId is null ? L["All units you manage"] : UnitName(p.UnitId)];
+    if (p.UserId is not null) facts.Add(Who(p.UserId));
+    if (p.RoleKey is not null) facts.Add(names.Role(p.RoleKey));
+    if (p.Status is not null) facts.Add(L[ShiftState.AttendanceText(p.Status)]);
+    if (p.Outcome is not null) facts.Add(L[ReportKind.OutcomeText(p.Outcome)]);
+    return facts;
+  }
+}

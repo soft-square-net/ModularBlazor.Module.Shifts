@@ -4,7 +4,9 @@ using soft.square.net.WebApi.Modules.Shifts.Infrastructure;
 using soft.square.net.WebApi.Modules.Shifts.Infrastructure.Organization;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Attendance;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Authority;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Reports;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Roles;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Tasks;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Templates;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Children;
@@ -54,6 +56,11 @@ public static class ServiceConfigs
         services.AddScoped<SeedShiftRoles>();
         services.AddScoped<TemplateRules>();
         services.AddScoped<TemplateClones>();
+
+        // Reports: the units they may cover, their shifts, and people's recorded tasks.
+        services.AddScoped<ReportAreas>();
+        services.AddScoped<ReportShifts>();
+        services.AddScoped<TaskPeriods>();
 
         services.AddMediatorSourceGen();
         return services;

@@ -5,6 +5,7 @@ using soft.square.net.WebApi.Data;
 using soft.square.net.WebApi.Modules.Shifts.Core.RoleAggregate;
 using soft.square.net.WebApi.Modules.Shifts.Core.SectionAggregate;
 using soft.square.net.WebApi.Modules.Shifts.Core.ShiftAggregate;
+using soft.square.net.WebApi.Modules.Shifts.Core.TaskAggregate;
 using soft.square.net.WebApi.Modules.Shifts.Core.TemplateAggregate;
 using soft.square.net.WebApi.Modules.Shifts.Core.UnitAggregate;
 
@@ -29,6 +30,7 @@ public sealed class ShiftsDbContext(DbContextOptions<ShiftsDbContext> options, I
     public DbSet<UnitAttendance> UnitAttendance => Set<UnitAttendance>();
     public DbSet<ShiftRoleDefinition> Roles => Set<ShiftRoleDefinition>();
     public DbSet<ShiftTemplate> Templates => Set<ShiftTemplate>();
+    public DbSet<TrackedTask> TrackedTasks => Set<TrackedTask>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());

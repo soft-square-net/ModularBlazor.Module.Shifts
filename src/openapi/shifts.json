@@ -1182,10 +1182,433 @@
           }
         }
       }
+    },
+    "/api/shifts/reports/shifts": {
+      "get": {
+        "tags": [
+          "Shifts"
+        ],
+        "summary": "Each shift of the period: people planned and present, hours worked, and the tasks they got, finished and passed on during it.",
+        "operationId": "Shifts_GetShiftsReport",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftsReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shifts/reports/attendance": {
+      "get": {
+        "tags": [
+          "Shifts"
+        ],
+        "summary": "Each person on each published shift of the period: check-in, check-out, status, lateness and hours worked.",
+        "operationId": "Shifts_GetAttendanceReport",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shifts/reports/hours": {
+      "get": {
+        "tags": [
+          "Shifts"
+        ],
+        "summary": "Each person's published shifts in the period: planned and worked hours, late, absent and early leaves.",
+        "operationId": "Shifts_GetHoursReport",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoursReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shifts/reports/editors": {
+      "get": {
+        "tags": [
+          "Shifts"
+        ],
+        "summary": "Each person's tasks in the period: received, finished, passed on, still open, late, and how long they took on average.",
+        "operationId": "Shifts_GetEditorsReport",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "roleKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorsReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shifts/reports/tasks": {
+      "get": {
+        "tags": [
+          "Shifts"
+        ],
+        "summary": "The tasks people had in the period, newest first. outcome: open, finished, passed-on or removed.",
+        "operationId": "Shifts_GetTasksReport",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasksReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shifts/reports/shifts/{id}/tasks": {
+      "get": {
+        "tags": [
+          "Shifts"
+        ],
+        "summary": "The tasks the people of a shift had while they were checked in to it.",
+        "operationId": "Shifts_GetShiftTasksReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasksReport"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AttendanceReport": {
+        "required": [
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceReportRow"
+            }
+          }
+        }
+      },
+      "AttendanceReportRow": {
+        "required": [
+          "shiftId",
+          "unitId",
+          "section",
+          "startsAt",
+          "endsAt",
+          "userId",
+          "roleKeys",
+          "status",
+          "checkedInAt",
+          "checkedOutAt",
+          "checkedOutAutomatically",
+          "lateMinutes",
+          "workedMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "shiftId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "section": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "roleKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          },
+          "checkedInAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "checkedOutAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "checkedOutAutomatically": {
+            "type": "boolean"
+          },
+          "lateMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workedMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AttendanceThresholdsDto": {
         "required": [
           "earlyCheckInMinutes",
@@ -1290,6 +1713,87 @@
           }
         }
       },
+      "EditorReportRow": {
+        "required": [
+          "userId",
+          "shifts",
+          "workedMinutes",
+          "received",
+          "finished",
+          "passedOn",
+          "open",
+          "late",
+          "averageMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "shifts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workedMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "received": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "passedOn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "late": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EditorsReport": {
+        "required": [
+          "rows",
+          "leftOut",
+          "tasksSince"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EditorReportRow"
+            }
+          },
+          "leftOut": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tasksSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "EndedShiftDto": {
         "required": [
           "id",
@@ -1353,6 +1857,66 @@
         "properties": {
           "note": {
             "type": "string"
+          }
+        }
+      },
+      "HoursReport": {
+        "required": [
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoursReportRow"
+            }
+          }
+        }
+      },
+      "HoursReportRow": {
+        "required": [
+          "userId",
+          "shifts",
+          "attended",
+          "late",
+          "absent",
+          "leftEarly",
+          "plannedMinutes",
+          "workedMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "shifts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attended": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "late": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "absent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "leftEarly": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plannedMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workedMinutes": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -2064,6 +2628,91 @@
           }
         }
       },
+      "ShiftReportRow": {
+        "required": [
+          "shiftId",
+          "unitId",
+          "section",
+          "startsAt",
+          "endsAt",
+          "state",
+          "people",
+          "checkedIn",
+          "late",
+          "absent",
+          "workedMinutes",
+          "tasksReceived",
+          "tasksFinished",
+          "tasksPassedOn",
+          "hasHandoverNote"
+        ],
+        "type": "object",
+        "properties": {
+          "shiftId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "section": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checkedIn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "late": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "absent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workedMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tasksReceived": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tasksFinished": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tasksPassedOn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasHandoverNote": {
+            "type": "boolean"
+          }
+        }
+      },
       "ShiftRequest": {
         "required": [
           "sectionId",
@@ -2100,6 +2749,28 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "ShiftsReport": {
+        "required": [
+          "rows",
+          "tasksSince"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShiftReportRow"
+            }
+          },
+          "tasksSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -2167,6 +2838,142 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "TaskReportRow": {
+        "required": [
+          "userId",
+          "module",
+          "type",
+          "itemId",
+          "title",
+          "titles",
+          "typeTitles",
+          "state",
+          "stateTitles",
+          "page",
+          "unitId",
+          "from",
+          "to",
+          "outcome",
+          "dueAt",
+          "late"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "titles": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "typeTitles": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "state": {
+            "type": "string"
+          },
+          "stateTitles": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "page": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "late": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TasksReport": {
+        "required": [
+          "rows",
+          "truncated",
+          "leftOut",
+          "tasksSince"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskReportRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "leftOut": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tasksSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
