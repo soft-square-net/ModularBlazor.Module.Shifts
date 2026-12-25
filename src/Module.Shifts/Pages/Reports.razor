@@ -96,17 +96,18 @@
 
   private RenderFragment Cell(ReportCell cell) => __builder =>
   {
+    RenderFragment text = @<bdi dir="@(cell.Ltr ? "ltr" : "auto")" style="@(cell.Ltr ? "white-space:nowrap" : null)">@cell.Text</bdi>;
     if (cell.Href is { } href)
     {
-      <a href="@href"><bdi dir="@(cell.Ltr ? "ltr" : "auto")">@cell.Text</bdi></a>
+      <a href="@href">@text</a>
     }
     else if (cell.Warn)
     {
-      <strong class="sh-error"><bdi dir="@(cell.Ltr ? "ltr" : "auto")">@cell.Text</bdi></strong>
+      <strong class="sh-error">@text</strong>
     }
     else
     {
-      <bdi dir="@(cell.Ltr ? "ltr" : "auto")">@cell.Text</bdi>
+      @text
     }
   };
 
@@ -184,15 +185,18 @@
     if (truncated) notes.Add(L["There are more tasks than the {0} shown. Choose a shorter period or a unit to see the rest.", table.Rows.Count]);
     if (leftOut > 0) notes.Add(L["{0} tasks of these people are not shown: they belong to no unit, or to a unit outside this report.", leftOut]);
     if (tasks && since is null) notes.Add(L["No task has been recorded yet: they are recorded from the day this version was installed."]);
-    else if (tasks && since > from) notes.Add(L["Tasks are recorded since {0}; earlier ones are not in the report.", ZoneTime.Stamp(since.Value, zone.Zone)]);
-    if (table.Rows.Count > 0) notes.Add(L["Times are on each unit's clock; without a unit: {0}.", zone.Name]);
+    else if (tasks && since > from) notes.Add(L["Tasks are recorded since {0}; earlier ones are not in the report.", Ltr(ZoneTime.Stamp(since.Value, zone.Zone))]);
+    if (table.Rows.Count > 0 && kind.Key is not (ReportKind.Hours or ReportKind.Editors)) notes.Add(L["Times are on each unit's clock; without a unit: {0}.", zone.Name]);
     _result = new Result(kind, Facts(kind, p, names), table, table.ToCsvLink(), $"{kind.Key}-{p.From}-{p.To}.csv", notes);
   }
+
+  /// <summary>A date inside an Arabic sentence, isolated so its parts keep their order.</summary>
+  private static string Ltr(string date) => $"\u2066{date}\u2069";
 
   private List<string> Facts(ReportKind kind, ReportParameters p, ReportNames names)
   {
     if (kind.Asks(ReportFields.Shift)) return [L["Shift #{0}", p.ShiftId!]];
-    List<string> facts = [L["{0} to {1}", p.From, p.To], p.UnitId is null ? L["All units you manage"] : UnitName(p.UnitId)];
+    List<string> facts = [L["{0} to {1}", Ltr(p.From), Ltr(p.To)], p.UnitId is null ? L["All units you manage"] : UnitName(p.UnitId)];
     if (p.UserId is not null) facts.Add(Who(p.UserId));
     if (p.RoleKey is not null) facts.Add(names.Role(p.RoleKey));
     if (p.Status is not null) facts.Add(L[ShiftState.AttendanceText(p.Status)]);
