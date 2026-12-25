@@ -1,0 +1,37 @@
+@using soft.square.net.Module.Shifts.Model
+@inject IStringLocalizerFactory Texts
+@inject IUserNameService UserNames
+
+@* What a draft made from a template still lacks, in the reader's language, with people by name. *@
+
+<ul class="sh-list sh-warnings">
+  @foreach (var warning in Warnings)
+  {
+    <li dir="auto">@Say(CloneWarning.Of(warning))</li>
+  }
+</ul>
+
+@code {
+  [Parameter, EditorRequired] public IReadOnlyCollection<string> Warnings { get; set; } = [];
+
+  private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
+  private IStringLocalizer? _l;
+  private IStringLocalizer L => _l ??= Texts.Create(typeof(ShiftsPageBase));
+
+  protected override async Task OnParametersSetAsync()
+  {
+    var wanted = Warnings.Select(w => CloneWarning.Of(w).UserId).OfType<string>().Where(id => !_names.ContainsKey(id)).Distinct().ToList();
+    if (wanted.Count == 0) return;
+    foreach (var (id, name) in await UserNames.ResolveAsync(wanted)) _names[id] = name;
+  }
+
+  private string Say(CloneWarning warning)
+  {
+    if (!CloneWarning.Texts.Contains(warning.Text)) return warning.Text; // words this version does not know
+    var values = new List<object>();
+    if (warning.UserId is { } id) values.Add(_names.TryGetValue(id, out var name) ? name : id);
+    if (warning.RoleKey is { } role)
+      values.Add(RoleChoices.Name([], role, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar", key => L[key]));
+    return L[warning.Text, [.. values, .. warning.Values]];
+  }
+}

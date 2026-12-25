@@ -8,6 +8,7 @@ using soft.square.net.WebApi.Modules.Shifts.Core.UnitAggregate;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Authority;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Roles;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Children;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Units;
 
 namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Templates;
@@ -135,7 +136,8 @@ public sealed class TemplateRules(UnitCache units, ShiftAuthority authority, Shi
 /// <summary>
 /// Clone a template into a Draft shift on <paramref name="Date"/> (a calendar day in the unit's time zone). The rota is
 /// the template's default members; unfilled slots, a missing lead and default members who may no longer be on the
-/// rota come back as warnings, not errors. A time that crosses another shift of the unit is refused.
+/// rota come back as warnings, not errors. A time that crosses another shift of the unit is refused. The units below get
+/// their shifts with it (<see cref="ChildShiftPlanner"/>).
 /// </summary>
 public sealed record CloneTemplateCommand(int Id, DateOnly Date) : ICommand<Result<TemplateCloneResult>>;
 
@@ -144,13 +146,10 @@ public sealed record TemplateCloneResult(ShiftDto Shift, IReadOnlyList<string> W
 
 public sealed class CloneTemplateHandler(
     IReadRepository<ShiftTemplate> templates,
-    IReadRepository<SectionUnitMap> maps,
-    IRepository<Shift> shifts,
     UnitCache units,
     ShiftAuthority authority,
-    ShiftRoles roles,
-    UnitMembers members,
-    ShiftOverlaps overlaps,
+    TemplateClones clones,
+    ChildShiftPlanner planner,
     ShiftDetails details) : ICommandHandler<CloneTemplateCommand, Result<TemplateCloneResult>>
 {
     public async ValueTask<Result<TemplateCloneResult>> Handle(CloneTemplateCommand command, CancellationToken ct)
@@ -163,54 +162,15 @@ public sealed class CloneTemplateHandler(
         var allowed = await authority.RequireManageAsync(unit.Id, ct);
         if (!allowed.IsSuccess) return allowed.As<TemplateCloneResult>();
 
-        var warnings = new List<string>();
-        var zone = await TimeZoneOfAsync(unit, warnings, ct);
+        var (zone, zoneWarning) = await clones.TimeZoneOfAsync(unit, ct);
         var (startsAt, endsAt) = template.WindowOn(command.Date, zone);
 
-        var set = await roles.ForUnitAsync(unit.Id, ct);
-        var eligible = template.DefaultMembers.Count == 0 ? null : await members.EligibleAsync(unit, template.DefaultMembers.Select(m => m.UserId), startsAt, ct);
-        if (eligible is { IsSuccess: false }) return eligible.As<RotaEligibility, TemplateCloneResult>();
-
-        var rota = new List<RotaAssignment>();
-        foreach (var member in template.DefaultMembers)
-        {
-            if (set.Find(member.RoleKey) is not { } role)
-                warnings.Add($"{member.UserId} was left out: no role '{member.RoleKey}' holds for this unit any more.");
-            else if (eligible?.Value.Subjects.Contains(member.UserId) != true)
-                warnings.Add($"{member.UserId} was left out: not a member of the unit or of a unit above or below it on {command.Date:yyyy-MM-dd}."
-                    + (eligible?.Value.SomeUnitsAboveUnread == true ? " (You may not read the members of every unit above it.)" : ""));
-            else if (role.IsLead && rota.Any(r => r.IsLead))
-                warnings.Add($"{member.UserId} was left out: the shift has a lead already.");
-            else
-                rota.Add(new RotaAssignment(member.UserId, role.Key, role.IsLead));
-        }
-        foreach (var slot in template.Slots)
-        {
-            var filled = rota.Count(r => r.RoleKey == slot.RoleKey);
-            if (filled < slot.Count) warnings.Add($"Slot '{slot.RoleKey}': {filled} of {slot.Count} filled.");
-        }
-        if (!rota.Any(r => r.IsLead)) warnings.Add("The shift has no lead yet: put someone in a lead role on the rota before publishing.");
-
-        var map = (await maps.ListAsync(new SectionUnitMapByUnitSpec(unit.Id), ct)).FirstOrDefault();
-        var shift = Shift.Create(map?.SectionId, startsAt, endsAt, rota, unit.Id);
-        await using var held = await overlaps.HoldAsync(shift.UnitId, ct);
-        var free = await overlaps.CheckAsync(shift, was: null, ct);
-        if (!free.IsSuccess) return free.As<TemplateCloneResult>();
-        await shifts.AddAsync(shift, ct);
-        return new TemplateCloneResult((await details.ToDtosAsync([shift], ct))[0], warnings);
-    }
-
-    /// <summary>The unit's time zone, else the nearest one up its path; UTC (with a warning) when none is set or known.</summary>
-    private async Task<TimeZoneInfo> TimeZoneOfAsync(CachedUnit unit, List<string> warnings, CancellationToken ct)
-    {
-        var id = await units.TimeZoneIdOfAsync(unit, ct);
-        if (id is null)
-        {
-            warnings.Add("The unit has no time zone (nor any unit above it): the template's times were taken as UTC.");
-            return TimeZoneInfo.Utc;
-        }
-        if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone)) return zone;
-        warnings.Add($"The time zone '{id}' is not known on this server: the template's times were taken as UTC.");
-        return TimeZoneInfo.Utc;
+        var draft = await clones.DraftAsync(template, unit, startsAt, endsAt, command.Date, ct);
+        if (!draft.IsSuccess) return draft.As<TemplateDraft, TemplateCloneResult>();
+        var shift = draft.Value.Shift;
+        var children = await planner.SaveNewAsync(shift, ct);
+        if (!children.IsSuccess) return children.As<IReadOnlyList<ChildShiftOutcome>, TemplateCloneResult>();
+        var dto = (await details.ToDtosAsync([shift], ct))[0] with { Children = children.Value };
+        return new TemplateCloneResult(dto, zoneWarning is null ? draft.Value.Warnings : [zoneWarning, .. draft.Value.Warnings]);
     }
 }

@@ -19,6 +19,7 @@ using soft.square.net.WebApi.Modules.Shifts.UseCases.Authority;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Roles;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.CheckIn;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Children;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.ListEnded;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Publish;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Units;
@@ -66,6 +67,8 @@ public sealed class AttendanceOutbox : IDisposable
             var details = new ShiftDetails(Shifts, sections, units, Caller, thresholds);
             Changes = new ShiftChanges(Shifts, sections, Grants, details, Notices);
             Authority = new ShiftAuthority(access, units);
+            Followers = new ShiftFollowers(Shifts, sections, units, Authority,
+                new ShiftOverlaps(Shifts, Substitute.For<IShiftPlanningLock>()), Notices);
             Thresholds = thresholds;
             ClockRun = new ShiftClockRun(Shifts, sections, thresholds, Grants, Notices, Caller, NullLogger<ShiftClockRun>.Instance);
         }
@@ -77,6 +80,7 @@ public sealed class AttendanceOutbox : IDisposable
         public ShiftNotices Notices { get; }
         public ShiftChanges Changes { get; }
         public ShiftAuthority Authority { get; }
+        public ShiftFollowers Followers { get; }
         public ShiftThresholds Thresholds { get; }
         public ShiftClockRun ClockRun { get; }
 
@@ -108,7 +112,7 @@ public sealed class AttendanceOutbox : IDisposable
         var id = await SeedAsync();
 
         await using (var admin = As("admin-1"))
-            (await new PublishShiftHandler(admin.Changes, admin.Authority, admin.Notices).Handle(new PublishShiftCommand(id), Ct)).IsSuccess.ShouldBeTrue();
+            (await new PublishShiftHandler(admin.Changes, admin.Authority, admin.Followers, admin.Notices).Handle(new PublishShiftCommand(id), Ct)).IsSuccess.ShouldBeTrue();
 
         _clock.Now = Start.AddMinutes(-5);
         await using (var desk = As("desk-1"))

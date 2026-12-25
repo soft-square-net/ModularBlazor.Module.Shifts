@@ -3,11 +3,19 @@ using soft.square.net.WebApi.Modules.Shifts.Core.SectionAggregate.Specifications
 using soft.square.net.WebApi.Modules.Shifts.Core.ShiftAggregate;
 using soft.square.net.WebApi.Modules.Shifts.Core.ShiftAggregate.Specifications;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Sections;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Children;
 
 namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
 
 /// <summary>What a change sees: the shift and its section (null for a shift with no section).</summary>
-public sealed record ShiftChange(Shift Shift, Section? Section);
+public sealed record ShiftChange(Shift Shift, Section? Section)
+{
+    /// <summary>Shifts of the units below that the change also changed: saved, granted and announced with it.</summary>
+    public List<(Shift Shift, Section? Section)> Followers { get; } = [];
+
+    /// <summary>What the change did to them, for the caller.</summary>
+    public List<ChildShiftOutcome> Outcomes { get; } = [];
+}
 
 /// <summary>
 /// The shape of every change to a shift: load it and its section, apply the change (a rights check, the aggregate's
@@ -29,13 +37,17 @@ public sealed class ShiftChanges(IRepository<Shift> shifts, IReadRepository<Sect
         }
 
         string[] rotaBefore = [.. shift.Members.Select(m => m.UserId)];
-        var changed = await change(new ShiftChange(shift, section));
+        var made = new ShiftChange(shift, section);
+        var changed = await change(made);
         if (!changed.IsSuccess) return changed.As<ShiftDto>();
 
-        await shifts.UpdateAsync(shift, ct);
+        if (made.Followers.Count == 0) await shifts.UpdateAsync(shift, ct);
+        else await shifts.UpdateRangeAsync([shift, .. made.Followers.Select(f => f.Shift)], ct);
         await grants.WriteAsync(shift, section, ct);
+        foreach (var (follower, itsSection) in made.Followers) await grants.WriteAsync(follower, itsSection, ct);
         await notices.NudgeAsync(shift, ct, rotaBefore);
-        return (await details.ToDtosAsync([shift], ct))[0];
+        foreach (var (follower, _) in made.Followers) await notices.NudgeAsync(follower, ct);
+        return (await details.ToDtosAsync([shift], ct))[0] with { Children = made.Outcomes };
     }
 
     public Task<Result<ShiftDto>> ChangeAsync(int id, Func<Shift, Task<Result>> change, CancellationToken ct) =>

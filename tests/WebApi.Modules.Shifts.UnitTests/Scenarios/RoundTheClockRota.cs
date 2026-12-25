@@ -29,13 +29,11 @@ public class RoundTheClockRota
     private readonly NewsroomDay _day = new();
     private readonly List<ShiftTemplate> _templates = [];
     private readonly IReadRepository<ShiftTemplate> _templateReader = Substitute.For<IReadRepository<ShiftTemplate>>();
-    private readonly IReadRepository<SectionUnitMap> _maps = Substitute.For<IReadRepository<SectionUnitMap>>();
 
     public RoundTheClockRota()
     {
         _templateReader.FirstOrDefaultAsync(Arg.Any<ISpecification<ShiftTemplate>>(), Arg.Any<CancellationToken>())
             .Returns(call => _templates.FirstOrDefault(t => call.Arg<ISpecification<ShiftTemplate>>().IsSatisfiedBy(t)));
-        _maps.ListAsync(Arg.Any<ISpecification<SectionUnitMap>>(), Arg.Any<CancellationToken>()).Returns([]);
         foreach (var who in new[] { "mona", "dina", "magdi", "sami", "nour", "omar" }) _day.F.Member(Sport, who);
     }
 
@@ -56,8 +54,7 @@ public class RoundTheClockRota
 
     private async Task<TemplateCloneResult> CloneAsync(ShiftTemplate template, DateOnly date)
     {
-        var result = await new CloneTemplateHandler(_templateReader, _maps, _day.F.Shifts, _day.F.Units, _day.F.Authority, _day.F.Roles,
-            _day.F.UnitMembers, _day.F.Overlaps, _day.F.Details).Handle(new CloneTemplateCommand(template.Id, date), Ct);
+        var result = await new CloneTemplateHandler(_templateReader, _day.F.Units, _day.F.Authority, _day.F.Clones, _day.F.Children, _day.F.Details).Handle(new CloneTemplateCommand(template.Id, date), Ct);
         result.IsSuccess.ShouldBeTrue(string.Join("; ", result.Errors));
         return result.Value;
     }

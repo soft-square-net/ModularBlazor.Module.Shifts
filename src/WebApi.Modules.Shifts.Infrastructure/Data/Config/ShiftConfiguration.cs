@@ -21,6 +21,8 @@ public sealed class ShiftConfiguration : IEntityTypeConfiguration<Shift>
         shift.HasIndex(s => new { s.Published, s.CheckedOutAt, s.StartsAt });
         shift.HasIndex(s => new { s.SectionId, s.StartsAt });
         shift.HasIndex(s => new { s.UnitId, s.StartsAt });
+        // The use cases delete or release the children first, so the database only guards (and SQL Server allows no cascade here).
+        shift.HasOne(s => s.Parent).WithMany().HasForeignKey(s => s.ParentShiftId).OnDelete(DeleteBehavior.ClientSetNull);
         shift.HasMany(s => s.Members).WithOne().HasForeignKey("ShiftId").OnDelete(DeleteBehavior.Cascade);
         shift.Navigation(s => s.Members).UsePropertyAccessMode(PropertyAccessMode.Field);
     }

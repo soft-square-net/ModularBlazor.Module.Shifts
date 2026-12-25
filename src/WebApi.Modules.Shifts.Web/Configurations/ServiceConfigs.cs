@@ -7,6 +7,7 @@ using soft.square.net.WebApi.Modules.Shifts.UseCases.Authority;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Roles;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Templates;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Children;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Units;
 
 namespace soft.square.net.WebApi.Modules.Shifts.Web.Configurations;
@@ -36,6 +37,8 @@ public static class ServiceConfigs
         services.AddScoped<ShiftAuthority>();
         services.AddScoped<ShiftNotices>();
         services.AddScoped<ShiftOverlaps>();
+        services.AddScoped<ShiftFollowers>();
+        services.AddScoped<ChildShiftPlanner>();
 
         // Attendance: thresholds (module settings, unit overrides) and the clock's tick.
         services.AddScoped<ShiftThresholds>();
@@ -50,6 +53,7 @@ public static class ServiceConfigs
         services.AddScoped<RolePermissions>();
         services.AddScoped<SeedShiftRoles>();
         services.AddScoped<TemplateRules>();
+        services.AddScoped<TemplateClones>();
 
         services.AddMediatorSourceGen();
         return services;

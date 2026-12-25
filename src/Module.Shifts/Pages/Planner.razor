@@ -63,6 +63,19 @@
                  UnitName="@UnitName(_form.UnitId)" ZoneName="@_zoneName" Busy="Busy" Me="@Me" OnSave="CreateAsync" OnCancel="() => _form = null" />
   }
 
+  @if (_created is not null)
+  {
+    <section class="mud-paper mud-elevation-2 sh-card" role="status">
+      <h2 class="mud-typography mud-typography-h6">@L["Draft shift #{0} planned.", _created.Id]</h2>
+      <p>@L["The units below it:"]</p>
+      <ChildShiftResults Outcomes="_created.Children!" />
+      <div class="sh-actions">
+        <a class="mud-button-root mud-button-filled mud-button-primary mud-button-small" href="shifts/@_created.Id">@L["Open the draft shift"]</a>
+        <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-small" @onclick="() => _created = null">@L["Close"]</button>
+      </div>
+    </section>
+  }
+
   @if (_choice.Length == 0)
   {
     <p class="sh-muted">@(_loaded ? L["Choose a unit to see its week."] : L["Loading…"])</p>
@@ -97,6 +110,10 @@
               <span>@PlaceOf(shift)</span>
               <span class="sh-chip @ShiftState.StatusClass(status)">@L[status]</span>
               <span class="sh-muted">@L["{0} of {1} in", present, people]</span>
+              @if (ChildShifts.Below(shift, _all, Units) is { Count: > 0 } below)
+              {
+                <span class="sh-muted">@L["Shifts of units below: {0}", below.Count]</span>
+              }
             </a>
           }
           @if (shifts.Count == 0)
@@ -145,6 +162,8 @@
   private TimeZoneInfo _zone = TimeZoneInfo.Local;
   private string _zoneName = "";
   private List<ShiftDto> _shifts = [];
+  private List<ShiftDto> _all = [];
+  private ShiftDto? _created;
   private List<ShiftDto>? _overdue;
   private List<SectionDto> _unmoved = [];
   private List<RoleDefinitionDto> _roles = [];
@@ -197,7 +216,7 @@
 
     var (from, to) = ZoneTime.Week(_weekStart, zone);
     var api = Api;
-    var all = await api.ListShiftsAsync(null, from, to);
+    var all = (await api.ListShiftsAsync(null, from, to)).ToList();
     var roles = (await api.ListEffectiveRolesAsync(unitId)).ToList();
     var overdue = await OverdueAsync(api);
     if (load != _loads) return; // a later choice is loading
@@ -205,6 +224,7 @@
     var wanted = unitId is null ? null : _below ? Units.SelfAndBelow(unitId.Value) : new HashSet<Guid> { unitId.Value };
     _shifts = all.Where(s => wanted is null ? s.UnitId is null : s.UnitId is { } u && wanted.Contains(u))
       .OrderBy(s => s.StartsAt).ThenBy(s => s.Id).ToList();
+    _all = all;
     _roles = roles;
     _overdue = overdue;
     await ListenAsync(unitId);
@@ -245,7 +265,7 @@
   private async Task ChooseAsync(string choice)
   {
     _choice = choice;
-    _form = null;
+    (_form, _created) = (null, null);
     _shifts = [];
     Nav.NavigateTo(Nav.GetUriWithQueryParameter("unit", choice.Length == 0 ? null : choice), replace: true);
     await RunAsync(LoadWeekAsync, toast: false);
@@ -277,7 +297,7 @@
   }
 
   private void OpenCreate(DateOnly? day) =>
-    _form = ShiftForm.New(_zone, Me, UnitId, UnitId is null ? _unmoved : null, day);
+    (_form, _created) = (ShiftForm.New(_zone, Me, UnitId, UnitId is null ? _unmoved : null, day), null);
 
   private async Task CreateAsync()
   {
@@ -289,6 +309,13 @@
       await MudTail.ToastAsync(L["Shift #{0} planned. Publish it from its page.", created.Id], "success");
       _form = null;
     });
-    if (created is not null) Nav.NavigateTo($"shifts/{created.Id}");
+    if (created is null) return;
+    if (created.Children is not { Count: > 0 })
+    {
+      Nav.NavigateTo($"shifts/{created.Id}");
+      return;
+    }
+    _created = created; // stay, to say what was made for the units below
+    await QuietlyAsync(LoadWeekAsync);
   }
 }

@@ -171,7 +171,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings. A time that crosses another shift of the unit is refused (409).
+        /// Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings. A time that crosses another shift of the unit is refused (409). The units below get their shifts with it, as for a new shift.
         /// </summary>
         /// <returns>Created</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
@@ -208,7 +208,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Plans a shift with its rota: role keys that hold for the unit (GET /roles/effective), at most one person in a lead role (exactly one to publish), and for a shift of a unit only members of the unit or a unit above or below it. Needs shifts.manage on the unit (tenant-wide for a shift with no unit). Its unit: unitId (a cached Organization unit), or the unit its section moved to; a section that has not moved yet may plan shifts without a unit. sectionId is optional: with a unit only, the shift takes the section that moved to that unit, if any. The unit's shifts do not overlap: a time that crosses another shift of the same unit that is not checked out is refused (409), and one may start exactly when another ends. Nothing is granted until it is published.
+        /// Plans a shift with its rota: role keys that hold for the unit (GET /roles/effective), at most one person in a lead role (exactly one to publish), and for a shift of a unit only members of the unit or a unit above or below it. Needs shifts.manage on the unit (tenant-wide for a shift with no unit). Its unit: unitId (a cached Organization unit), or the unit its section moved to; a section that has not moved yet may plan shifts without a unit. sectionId is optional: with a unit only, the shift takes the section that moved to that unit, if any. The unit's shifts do not overlap: a time that crosses another shift of the same unit that is not checked out is refused (409), and one may start exactly when another ends. A unit below, at any level, that has a template with exactly the same start and end gets a Draft from it, which follows this shift from then on; children says what was made, what was there already and what was left out and why. Nothing is granted until it is published.
         /// </summary>
         /// <returns>Created</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
@@ -220,14 +220,28 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
         System.Threading.Tasks.Task<ShiftDto> GetShiftAsync(int id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Changes a shift's times and rota. New times apply to the shifts that follow it too, at every level below; when one of them cannot take them, nothing is changed (409, or 403 without the right to its unit). A shift that follows another and gets times of its own stops following it.
+        /// </summary>
         /// <returns>OK</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<ShiftDto> UpdateShiftAsync(int id, ShiftRequest body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Deletes a shift and its grants, with the shifts that follow it. A child that has ended, that someone has checked in to, or whose unit the caller may not manage stays, on its own; so do all of them when the shift itself has ended.
+        /// </summary>
         /// <returns>No Content</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task DeleteShiftAsync(int id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// The shifts of the units below that this shift gathers, in the order of the unit tree: those made with it (follows: they move, are published and are deleted with it) and others with exactly the same times. deletedWithParent says which ones deleting this shift would delete now.
+        /// </summary>
+        /// <returns>OK</returns>
+        /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ChildShiftDto>> ListChildShiftsAsync(int id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken));
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
@@ -239,7 +253,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Publishes the shift (shifts.published.v1): its members may now check in; each gets their role permissions from check-in to check-out.
+        /// Publishes the shift (shifts.published.v1): its members may now check in; each gets their role permissions from check-in to check-out. The drafts that follow it are published with it; one without a lead stays a draft (children says so).
         /// </summary>
         /// <returns>OK</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
@@ -1796,7 +1810,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings. A time that crosses another shift of the unit is refused (409).
+        /// Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings. A time that crosses another shift of the unit is refused (409). The units below get their shifts with it, as for a new shift.
         /// </summary>
         /// <returns>Created</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
@@ -2199,7 +2213,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Plans a shift with its rota: role keys that hold for the unit (GET /roles/effective), at most one person in a lead role (exactly one to publish), and for a shift of a unit only members of the unit or a unit above or below it. Needs shifts.manage on the unit (tenant-wide for a shift with no unit). Its unit: unitId (a cached Organization unit), or the unit its section moved to; a section that has not moved yet may plan shifts without a unit. sectionId is optional: with a unit only, the shift takes the section that moved to that unit, if any. The unit's shifts do not overlap: a time that crosses another shift of the same unit that is not checked out is refused (409), and one may start exactly when another ends. Nothing is granted until it is published.
+        /// Plans a shift with its rota: role keys that hold for the unit (GET /roles/effective), at most one person in a lead role (exactly one to publish), and for a shift of a unit only members of the unit or a unit above or below it. Needs shifts.manage on the unit (tenant-wide for a shift with no unit). Its unit: unitId (a cached Organization unit), or the unit its section moved to; a section that has not moved yet may plan shifts without a unit. sectionId is optional: with a unit only, the shift takes the section that moved to that unit, if any. The unit's shifts do not overlap: a time that crosses another shift of the same unit that is not checked out is refused (409), and one may start exactly when another ends. A unit below, at any level, that has a template with exactly the same start and end gets a Draft from it, which follows this shift from then on; children says what was made, what was there already and what was left out and why. Nothing is granted until it is published.
         /// </summary>
         /// <returns>Created</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
@@ -2354,6 +2368,9 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Changes a shift's times and rota. New times apply to the shifts that follow it too, at every level below; when one of them cannot take them, nothing is changed (409, or 403 without the right to its unit). A shift that follows another and gets times of its own stops following it.
+        /// </summary>
         /// <returns>OK</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<ShiftDto> UpdateShiftAsync(int id, ShiftRequest body, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -2436,6 +2453,9 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Deletes a shift and its grants, with the shifts that follow it. A child that has ended, that someone has checked in to, or whose unit the caller may not manage stays, on its own; so do all of them when the shift itself has ended.
+        /// </summary>
         /// <returns>No Content</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task DeleteShiftAsync(int id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -2483,6 +2503,85 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
                         if (status_ == 204)
                         {
                             return;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ShiftsApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// The shifts of the units below that this shift gathers, in the order of the unit tree: those made with it (follows: they move, are published and are deleted with it) and others with exactly the same times. deletedWithParent says which ones deleting this shift would delete now.
+        /// </summary>
+        /// <returns>OK</returns>
+        /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ChildShiftDto>> ListChildShiftsAsync(int id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/shifts/shifts/{id}/children"
+                    urlBuilder_.Append("api/shifts/shifts/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/children");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<System.Collections.Generic.IReadOnlyList<ChildShiftDto>>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ShiftsApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
                         }
                         else
                         {
@@ -2585,7 +2684,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Publishes the shift (shifts.published.v1): its members may now check in; each gets their role permissions from check-in to check-out.
+        /// Publishes the shift (shifts.published.v1): its members may now check in; each gets their role permissions from check-in to check-out. The drafts that follow it are published with it; one without a lead stays a draft (children says so).
         /// </summary>
         /// <returns>OK</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
@@ -3226,6 +3325,75 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         [System.Text.Json.Serialization.JsonPropertyName("checkoutGraceMinutes")]
         public int CheckoutGraceMinutes { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ChildShiftDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("shift")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ShiftDto Shift { get; set; } = new ShiftDto();
+
+        [System.Text.Json.Serialization.JsonPropertyName("follows")]
+        public bool Follows { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("deletedWithParent")]
+        public bool DeletedWithParent { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ChildShiftOutcome
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("unitId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid UnitId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("unitNameEn")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string UnitNameEn { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("unitNameAr")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string UnitNameAr { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("shiftId")]
+        public int? ShiftId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Status { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("reason")]
+        public string? Reason { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("detail")]
+        public string? Detail { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("warnings")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.IReadOnlyList<string> Warnings { get; set; } = new System.Collections.Generic.List<string>();
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -3905,6 +4073,12 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
         [System.Text.Json.Serialization.JsonPropertyName("unitInfo")]
         public ShiftUnitDto? UnitInfo { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("parentShiftId")]
+        public int? ParentShiftId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("children")]
+        public System.Collections.Generic.IReadOnlyList<ChildShiftOutcome>? Children { get; set; } = default!;
+
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]
@@ -3950,32 +4124,6 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ShiftUnitDto
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("nameEn")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string NameEn { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("nameAr")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public string NameAr { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("timeZone")]
-        public string? TimeZone { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ShiftTemplateDto
     {
 
@@ -4006,6 +4154,32 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
         [System.Text.Json.Serialization.JsonPropertyName("defaultMembers")]
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.IReadOnlyList<TemplateMemberDto> DefaultMembers { get; set; } = new System.Collections.Generic.List<TemplateMemberDto>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ShiftUnitDto
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("nameEn")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string NameEn { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("nameAr")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string NameAr { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("timeZone")]
+        public string? TimeZone { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

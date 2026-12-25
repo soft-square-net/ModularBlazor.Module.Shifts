@@ -6,12 +6,15 @@ using soft.square.net.Organization.Contracts;
 using soft.square.net.WebApi.Modules.Shifts.Core.RoleAggregate;
 using soft.square.net.WebApi.Modules.Shifts.Core.SectionAggregate;
 using soft.square.net.WebApi.Modules.Shifts.Core.ShiftAggregate;
+using soft.square.net.WebApi.Modules.Shifts.Core.TemplateAggregate;
 using soft.square.net.WebApi.Modules.Shifts.Core.UnitAggregate;
 using soft.square.net.WebApi.Modules.Shifts.UseCases;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Attendance;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Authority;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Roles;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Children;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Templates;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Units;
 
 namespace soft.square.net.WebApi.Modules.Shifts.UnitTests.UseCases;
@@ -60,8 +63,14 @@ public sealed class ShiftsFixture
     public ShiftNotices Notices { get; }
     /// <summary>The shifts planned already (what the overlap check finds): none unless a test adds them.</summary>
     public List<Shift> ShiftRows { get; } = [];
-    public IUnitPlanningLock Planning { get; } = Substitute.For<IUnitPlanningLock>();
+    public IShiftPlanningLock Planning { get; } = Substitute.For<IShiftPlanningLock>();
     public ShiftOverlaps Overlaps { get; }
+    /// <summary>The templates the units below a new shift may have: none unless a test adds them.</summary>
+    public List<ShiftTemplate> TemplateRows { get; } = [];
+    public IReadRepository<ShiftTemplate> TemplateReader { get; } = Substitute.For<IReadRepository<ShiftTemplate>>();
+    public TemplateClones Clones { get; }
+    public ShiftFollowers Followers { get; }
+    public ChildShiftPlanner Children { get; }
 
     /// <summary>The section every stored shift belongs to: two categories.</summary>
     public Section Section { get; } = Section.Create("Politics desk", ["politics", "economy"], null, null);
@@ -86,6 +95,13 @@ public sealed class ShiftsFixture
         Overlaps = new ShiftOverlaps(ShiftReader, Planning);
         ShiftReader.ListAsync(Arg.Any<ISpecification<Shift>>(), Arg.Any<CancellationToken>())
             .Returns(call => ShiftRows.Where(s => call.Arg<ISpecification<Shift>>().IsSatisfiedBy(s)).ToList());
+        Shifts.ListAsync(Arg.Any<ISpecification<Shift>>(), Arg.Any<CancellationToken>())
+            .Returns(call => ShiftRows.Where(s => call.Arg<ISpecification<Shift>>().IsSatisfiedBy(s)).ToList());
+        TemplateReader.ListAsync(Arg.Any<ISpecification<ShiftTemplate>>(), Arg.Any<CancellationToken>())
+            .Returns(call => TemplateRows.Where(t => call.Arg<ISpecification<ShiftTemplate>>().IsSatisfiedBy(t)).ToList());
+        Clones = new TemplateClones(Moved, Units, Roles, UnitMembers);
+        Followers = new ShiftFollowers(Shifts, SectionReader, Units, Authority, Overlaps, Notices);
+        Children = new ChildShiftPlanner(Shifts, ShiftReader, TemplateReader, Units, Clones, Authority, Overlaps);
         Changes = new ShiftChanges(Shifts, SectionReader, ShiftGrants, Details, Notices);
         AttendanceStore.ListAsync(Arg.Any<ISpecification<UnitAttendance>>(), Arg.Any<CancellationToken>())
             .Returns(call => AttendanceRows.Where(r => call.Arg<ISpecification<UnitAttendance>>().IsSatisfiedBy(r)).ToList());

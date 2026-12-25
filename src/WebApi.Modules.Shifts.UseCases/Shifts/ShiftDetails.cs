@@ -42,7 +42,7 @@ public sealed class ShiftDetails(IReadRepository<Shift> shifts, IReadRepository<
                 shift.Members.OrderByDescending(m => m.IsLead).ThenBy(m => m.RoleKey, StringComparer.Ordinal).ThenBy(m => m.UserId, StringComparer.Ordinal)
                     .Select(m => Member(shift, m, t, now)).ToArray(),
                 shift.UnitId, shift.Ended, shift.StartsAt - t.EarlyCheckIn, shift.HandoverNote, shift.HandoverBy, shift.HandoverAt,
-                AttendanceThresholdsDto.From(t), shift.EndedAt, shift.EndedBy, unit));
+                AttendanceThresholdsDto.From(t), shift.EndedAt, shift.EndedBy, unit, shift.ParentShiftId));
         }
         return dtos;
     }
