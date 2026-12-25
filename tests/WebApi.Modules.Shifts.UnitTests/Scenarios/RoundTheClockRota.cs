@@ -57,7 +57,7 @@ public class RoundTheClockRota
     private async Task<TemplateCloneResult> CloneAsync(ShiftTemplate template, DateOnly date)
     {
         var result = await new CloneTemplateHandler(_templateReader, _maps, _day.F.Shifts, _day.F.Units, _day.F.Authority, _day.F.Roles,
-            _day.F.UnitMembers, _day.F.Details).Handle(new CloneTemplateCommand(template.Id, date), Ct);
+            _day.F.UnitMembers, _day.F.Overlaps, _day.F.Details).Handle(new CloneTemplateCommand(template.Id, date), Ct);
         result.IsSuccess.ShouldBeTrue(string.Join("; ", result.Errors));
         return result.Value;
     }

@@ -7,7 +7,7 @@ using soft.square.net.WebApi.Modules.Shifts.UseCases.Sections;
 namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Add;
 
 public sealed class AddShiftHandler(IRepository<Shift> shifts, IReadRepository<Section> sections, ShiftUnits units, ShiftRota rota,
-    ShiftAuthority authority, ShiftDetails details) : ICommandHandler<AddShiftCommand, Result<ShiftDto>>
+    ShiftAuthority authority, ShiftOverlaps overlaps, ShiftDetails details) : ICommandHandler<AddShiftCommand, Result<ShiftDto>>
 {
     public async ValueTask<Result<ShiftDto>> Handle(AddShiftCommand command, CancellationToken ct)
     {
@@ -22,6 +22,9 @@ public sealed class AddShiftHandler(IRepository<Shift> shifts, IReadRepository<S
         // Planned for a unit only: it takes the section that moved there, if any. (ResolveAsync required a unit then.)
         var sectionId = command.SectionId ?? await units.SectionOfAsync(unit.Value!.Value, ct);
         var shift = Shift.Create(sectionId, command.StartsAt, command.EndsAt, assignments.Value, unit.Value);
+        await using var held = await overlaps.HoldAsync(shift.UnitId, ct);
+        var free = await overlaps.CheckAsync(shift, was: null, ct);
+        if (!free.IsSuccess) return free.As<ShiftDto>();
         await shifts.AddAsync(shift, ct);
         return (await details.ToDtosAsync([shift], ct))[0];
     }

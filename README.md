@@ -306,11 +306,29 @@ Its roles must hold for the unit and its default members must be members of it (
 - **Rota.** The default members whose role still holds and who are still members on that day, with one lead at most;
   everyone left out is a warning, and so is every slot that is not filled and a shift with no lead.
 - **Section.** The section mapped to the unit, if any; else the shift has a unit and no section (`sectionId` null).
+- **Time.** A clone that would cross another shift of the unit is refused (409), so the same template cannot be cloned
+  twice into one date.
 
 | Endpoint | Permission |
 | --- | --- |
 | `GET /api/shifts/templates?unitId=`, `GET /api/shifts/templates/{id}` | `shifts.view` or `shifts.manage` |
 | `POST /api/shifts/templates`, `PUT …/{id}`, `DELETE …/{id}`, `POST …/{id}/clone` | `shifts.manage` on the template's unit |
+
+### The shifts of one unit do not overlap
+
+`POST /shifts`, `PUT /shifts/{id}` and a template's clone answer 409 when the time crosses another shift of the **same
+unit**, naming that shift and its times; the pages show it in the reader's language, on the unit's clock.
+
+- Instants are compared, so shifts across midnight or a clock change are covered. A shift may start exactly when another
+  ends.
+- Drafts and published shifts count, until they are checked out. A checked-out shift no longer holds its time, so its
+  replacement can be planned at once; a deleted shift is gone.
+- Units above and below plan on their own, and a shift without a unit is not checked.
+- **Shifts that overlapped already** stay readable and can be published, worked, checked out, deleted, and edited: an
+  edit may leave the overlap as it is or make it smaller, never larger. Moving a section's old shifts to its unit
+  (`move-to-organization`) is not checked either.
+- **Two requests at once**: the check and the save run under a lock per unit in the tenant's database
+  (`UnitPlanningLock`), so only one of them passes, on any replica.
 
 ### Who may plan a unit's shifts
 

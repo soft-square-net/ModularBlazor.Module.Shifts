@@ -27,7 +27,7 @@ public class UnitShiftPlanning
     {
         _fixture.SectionReader.GetByIdAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(_fixture.Section);
         _fixture.Shifts.AddAsync(Arg.Any<Shift>(), Arg.Any<CancellationToken>()).Returns(c => c.Arg<Shift>());
-        _add = new AddShiftHandler(_fixture.Shifts, _fixture.SectionReader, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Details);
+        _add = new AddShiftHandler(_fixture.Shifts, _fixture.SectionReader, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Details);
         foreach (var unit in new[] { RootUnit(), DepartmentUnit(), SportUnit(), SeoUnit(), Snapshot(OtherDepartment, PathOf(Root, OtherDepartment), Root, "department", 1) })
             _fixture.Units.ApplyAsync(State(unit), Ct).GetAwaiter().GetResult();
     }

@@ -80,6 +80,9 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
         return (zone, id is null ? L["UTC (the unit has no time zone)"] : L["UTC (this browser does not know {0})", id]);
     }
 
+    /// <summary>The unit whose shifts the page is planning: a refusal shows the other shift's times on its clock.</summary>
+    protected virtual Guid? PlannedUnit => null;
+
     // ───────── live ─────────
 
     /// <summary>The page's live subscriptions; <see cref="OnShiftChangedAsync"/> runs when a topic nudges.</summary>
@@ -143,6 +146,8 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
     {
         ShiftFormException form => L[form.Message],
         ShiftsApiException api when RotaRefusal.Of(api.StatusCode, ProblemDetail(api)) is var (text, people) => L[text, People(people)],
+        ShiftsApiException api when OverlapRefusal.Of(api.StatusCode, ProblemDetail(api)) is var (id, startsAt, endsAt) =>
+            L[OverlapRefusal.Text, id, Window(startsAt, endsAt)],
         ShiftsApiException { StatusCode: 400 } api when Mentions(api, "no tenant") =>
             L["400: no tenant. Shifts belong to a tenant: sign in to one (your organisation) to manage its shifts."],
         ShiftsApiException { StatusCode: 401 } => L["401: the gateway did not accept the access token. Sign in again."],
@@ -155,6 +160,13 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
         HttpRequestException http => L["The gateway is not reachable ({0}).", http.Message],
         _ => ex.Message,
     };
+
+    /// <summary>A shift's date and times on the planned unit's clock, as a left-to-right run of its own.</summary>
+    private string Window(DateTimeOffset startsAt, DateTimeOffset endsAt)
+    {
+        var zone = ClockOf(PlannedUnit).Zone;
+        return $"{LeftToRight}{ZoneTime.Date(ZoneTime.DateOf(startsAt, zone))} {ZoneTime.Range(startsAt, endsAt, zone)}{PopDirection}";
+    }
 
     /// <summary>The names of the people a rota refusal lists, so <see cref="Describe"/> can show them (never throws).</summary>
     private async Task LoadNamesOfAsync(Exception ex)
