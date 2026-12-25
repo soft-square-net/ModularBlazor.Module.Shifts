@@ -274,6 +274,9 @@ namespace soft.square.net.WebApi.Modules.Shifts.Infrastructure.Migrations.Postgr
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
+                    b.Property<int?>("ParentShiftId")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("Published")
                         .HasColumnType("boolean");
 
@@ -294,6 +297,8 @@ namespace soft.square.net.WebApi.Modules.Shifts.Infrastructure.Migrations.Postgr
                     b.HasKey("Id");
 
                     b.HasIndex("EndedAt");
+
+                    b.HasIndex("ParentShiftId");
 
                     b.HasIndex("TenantId");
 
@@ -560,6 +565,15 @@ namespace soft.square.net.WebApi.Modules.Shifts.Infrastructure.Migrations.Postgr
                         .WithMany("Categories")
                         .HasForeignKey("SectionId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Shifts.Core.ShiftAggregate.Shift", b =>
+                {
+                    b.HasOne("soft.square.net.WebApi.Modules.Shifts.Core.ShiftAggregate.Shift", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentShiftId");
+
+                    b.Navigation("Parent");
                 });
 
             modelBuilder.Entity("soft.square.net.WebApi.Modules.Shifts.Core.ShiftAggregate.ShiftMember", b =>

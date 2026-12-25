@@ -42,6 +42,8 @@ public partial class TextsAndStylesTests
         }
 
         keys.AddRange([RotaRefusal.MayNotReadMembers, RotaRefusal.NotConfirmed, RotaRefusal.NotMembers, RotaRefusal.Unreadable, OverlapRefusal.Text]);
+        keys.AddRange(ChildShifts.Texts);
+        keys.AddRange(CloneWarning.Texts);
         keys.AddRange(ShiftState.Statuses);
         keys.AddRange(ShiftState.AttendanceStatuses.Select(ShiftState.AttendanceText));
         keys.AddRange(ShiftsNav.Pages.Select(p => p.Title));

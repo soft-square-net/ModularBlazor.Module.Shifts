@@ -11,7 +11,7 @@ public class PublishShiftHandlerHandle
     public PublishShiftHandlerHandle()
     {
         _fixture.ShiftAdmin();
-        _handler = new PublishShiftHandler(_fixture.Changes, _fixture.Authority, _fixture.Notices);
+        _handler = new PublishShiftHandler(_fixture.Changes, _fixture.Authority, _fixture.Followers, _fixture.Notices);
     }
 
     [Fact]

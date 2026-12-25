@@ -586,7 +586,7 @@
         "tags": [
           "Shifts"
         ],
-        "summary": "Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings. A time that crosses another shift of the unit is refused (409).",
+        "summary": "Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings. A time that crosses another shift of the unit is refused (409). The units below get their shifts with it, as for a new shift.",
         "operationId": "Shifts_CloneTemplate",
         "parameters": [
           {
@@ -767,7 +767,7 @@
         "tags": [
           "Shifts"
         ],
-        "summary": "Plans a shift with its rota: role keys that hold for the unit (GET /roles/effective), at most one person in a lead role (exactly one to publish), and for a shift of a unit only members of the unit or a unit above or below it. Needs shifts.manage on the unit (tenant-wide for a shift with no unit). Its unit: unitId (a cached Organization unit), or the unit its section moved to; a section that has not moved yet may plan shifts without a unit. sectionId is optional: with a unit only, the shift takes the section that moved to that unit, if any. The unit's shifts do not overlap: a time that crosses another shift of the same unit that is not checked out is refused (409), and one may start exactly when another ends. Nothing is granted until it is published.",
+        "summary": "Plans a shift with its rota: role keys that hold for the unit (GET /roles/effective), at most one person in a lead role (exactly one to publish), and for a shift of a unit only members of the unit or a unit above or below it. Needs shifts.manage on the unit (tenant-wide for a shift with no unit). Its unit: unitId (a cached Organization unit), or the unit its section moved to; a section that has not moved yet may plan shifts without a unit. sectionId is optional: with a unit only, the shift takes the section that moved to that unit, if any. The unit's shifts do not overlap: a time that crosses another shift of the same unit that is not checked out is refused (409), and one may start exactly when another ends. A unit below, at any level, that has a template with exactly the same start and end gets a Draft from it, which follows this shift from then on; children says what was made, what was there already and what was left out and why. Nothing is granted until it is published.",
         "operationId": "Shifts_AddShift",
         "requestBody": {
           "content": {
@@ -828,6 +828,7 @@
         "tags": [
           "Shifts"
         ],
+        "summary": "Changes a shift's times and rota. New times apply to the shifts that follow it too, at every level below; when one of them cannot take them, nothing is changed (409, or 403 without the right to its unit). A shift that follows another and gets times of its own stops following it.",
         "operationId": "Shifts_UpdateShift",
         "parameters": [
           {
@@ -868,6 +869,7 @@
         "tags": [
           "Shifts"
         ],
+        "summary": "Deletes a shift and its grants, with the shifts that follow it. A child that has ended, that someone has checked in to, or whose unit the caller may not manage stays, on its own; so do all of them when the shift itself has ended.",
         "operationId": "Shifts_DeleteShift",
         "parameters": [
           {
@@ -884,6 +886,42 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/shifts/shifts/{id}/children": {
+      "get": {
+        "tags": [
+          "Shifts"
+        ],
+        "summary": "The shifts of the units below that this shift gathers, in the order of the unit tree: those made with it (follows: they move, are published and are deleted with it) and others with exactly the same times. deletedWithParent says which ones deleting this shift would delete now.",
+        "operationId": "Shifts_ListChildShifts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChildShiftDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -926,7 +964,7 @@
         "tags": [
           "Shifts"
         ],
-        "summary": "Publishes the shift (shifts.published.v1): its members may now check in; each gets their role permissions from check-in to check-out.",
+        "summary": "Publishes the shift (shifts.published.v1): its members may now check in; each gets their role permissions from check-in to check-out. The drafts that follow it are published with it; one without a lead stays a draft (children says so).",
         "operationId": "Shifts_PublishShift",
         "parameters": [
           {
@@ -1177,6 +1215,78 @@
           "checkoutGraceMinutes": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ChildShiftDto": {
+        "required": [
+          "shift",
+          "follows",
+          "deletedWithParent"
+        ],
+        "type": "object",
+        "properties": {
+          "shift": {
+            "$ref": "#/components/schemas/ShiftDto"
+          },
+          "follows": {
+            "type": "boolean"
+          },
+          "deletedWithParent": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ChildShiftOutcome": {
+        "required": [
+          "unitId",
+          "unitNameEn",
+          "unitNameAr",
+          "shiftId",
+          "status",
+          "reason",
+          "detail",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitNameEn": {
+            "type": "string"
+          },
+          "unitNameAr": {
+            "type": "string"
+          },
+          "shiftId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -1816,7 +1926,8 @@
           "thresholds",
           "endedAt",
           "endedBy",
-          "unitInfo"
+          "unitInfo",
+          "parentShiftId"
         ],
         "type": "object",
         "properties": {
@@ -1934,6 +2045,22 @@
                 "$ref": "#/components/schemas/ShiftUnitDto"
               }
             ]
+          },
+          "parentShiftId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "children": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChildShiftOutcome"
+            }
           }
         }
       },
@@ -1973,28 +2100,6 @@
               "string"
             ],
             "format": "uuid"
-          }
-        }
-      },
-      "ShiftUnitDto": {
-        "required": [
-          "nameEn",
-          "nameAr",
-          "timeZone"
-        ],
-        "type": "object",
-        "properties": {
-          "nameEn": {
-            "type": "string"
-          },
-          "nameAr": {
-            "type": "string"
-          },
-          "timeZone": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },
@@ -2040,6 +2145,28 @@
             "items": {
               "$ref": "#/components/schemas/TemplateMemberDto"
             }
+          }
+        }
+      },
+      "ShiftUnitDto": {
+        "required": [
+          "nameEn",
+          "nameAr",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -1,8 +1,9 @@
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Authority;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Children;
 
 namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Publish;
 
-public sealed class PublishShiftHandler(ShiftChanges changes, ShiftAuthority authority, ShiftNotices notices)
+public sealed class PublishShiftHandler(ShiftChanges changes, ShiftAuthority authority, ShiftFollowers followers, ShiftNotices notices)
     : ICommandHandler<PublishShiftCommand, Result<ShiftDto>>
 {
     public async ValueTask<Result<ShiftDto>> Handle(PublishShiftCommand command, CancellationToken ct) =>
@@ -14,6 +15,7 @@ public sealed class PublishShiftHandler(ShiftChanges changes, ShiftAuthority aut
             var first = !shift.Published;
             shift.Publish();
             if (first) await notices.PublishAsync(shift, ShiftsEvents.Published, new ShiftPublished(await notices.SnapshotAsync(shift, section, ct)), ct);
+            await followers.PublishAsync(change, ct);
             return Result.Success();
         }, ct);
 }

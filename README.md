@@ -327,8 +327,37 @@ unit**, naming that shift and its times; the pages show it in the reader's langu
 - **Shifts that overlapped already** stay readable and can be published, worked, checked out, deleted, and edited: an
   edit may leave the overlap as it is or make it smaller, never larger. Moving a section's old shifts to its unit
   (`move-to-organization`) is not checked either.
-- **Two requests at once**: the check and the save run under a lock per unit in the tenant's database
-  (`UnitPlanningLock`), so only one of them passes, on any replica.
+- **Two requests at once**: the check and the save run under one planning lock in the tenant's database
+  (`ShiftPlanningLock`), so only one of them passes, on any replica.
+
+### A shift brings the shifts of the units below
+
+A parent unit's shift gathers its child units' shifts, at every level. `POST /shifts` and a template's clone make them,
+and `children` in the answer says what became of each unit's.
+
+- **Which units**: every unit below with a template whose start and end on that day, on that unit's clock, are exactly
+  the new shift's (midnight included). A part of the time is not enough. The child is a Draft from the template, with its
+  roles and people, like any clone. Of several matching templates of one unit, the oldest (lowest id) is used.
+- **Never two for one unit**: a unit that has a shift at exactly that time keeps it (`existing`). It was planned on its
+  own, so it is shown under the parent but does not follow it.
+- **Left out** (`skipped`, with a `reason`): the time crosses another shift of that unit, the caller may not manage the
+  unit, or the template's people could not be checked. The parent and the other children are still made, in one save.
+- **The link**: a child made this way has `parentShiftId`, the nearest shift above it that was made with it. Shifts from
+  before this rule have none and stand on their own.
+
+What a change of the parent does to the shifts that follow it, at every level (`ShiftFollowers`):
+
+| The parent | The children |
+| --- | --- |
+| gets new times | get them too, running ones included; a child that has ended is left alone. All or nothing: when one would cross another shift of its unit (409), or the caller may not manage its unit (403), nothing changes and the answer names it |
+| is published | drafts are published; one without a lead, or on a unit the caller may not manage, stays a draft (`not-published`) |
+| is deleted | are deleted, each published one with its own `shifts.cancelled.v1`. A child stays, on its own, when it has ended, when someone has checked in to it, or when the caller may not manage its unit; all of them stay when the parent itself has ended |
+| gets another rota, is checked in to or out of, handed over, or ended by the clock | nothing: people, attendance, notes and the end are each shift's own |
+
+A child given times of its own stops following (`parentShiftId` becomes null); the shifts below it follow it, not the old
+parent. A change of its rota does not cut the link. `GET /shifts/{id}/children` lists what a shift gathers, with `follows`
+and `deletedWithParent`; the page asks it before a delete. Moving a shift makes no new children, and planning a child
+unit's shift does not make its parent's.
 
 ### Who may plan a unit's shifts
 

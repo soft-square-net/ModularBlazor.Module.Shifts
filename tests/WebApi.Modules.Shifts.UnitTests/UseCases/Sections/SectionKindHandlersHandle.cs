@@ -31,7 +31,7 @@ public class SectionKindHandlersHandle
         var shift = ShiftBuilder.Planned(fixture.Clock.Now.AddHours(1));
         fixture.Stored(shift);
 
-        var result = await new PublishShiftHandler(fixture.Changes, fixture.Authority, fixture.Notices).Handle(new PublishShiftCommand(shift.Id), Ct);
+        var result = await new PublishShiftHandler(fixture.Changes, fixture.Authority, fixture.Followers, fixture.Notices).Handle(new PublishShiftCommand(shift.Id), Ct);
         result.IsSuccess.ShouldBeTrue();
         fixture.WrittenGrants(shift).ShouldBeEmpty(); // publishing grants nobody anything
         ShiftBuilder.CheckEveryoneIn(shift, shift.StartsAt);

@@ -26,7 +26,7 @@ public class ShiftUnitsHandle
         _fixture.Shifts.AddAsync(Arg.Any<Shift>(), Arg.Any<CancellationToken>()).Returns(c => c.Arg<Shift>());
         _fixture.ShiftAdmin();
         _fixture.Member(Department, "m"); // the rota's person belongs to the Department, so to both of its Sections (D6)
-        _add = new AddShiftHandler(_fixture.Shifts, _fixture.SectionReader, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Details);
+        _add = new AddShiftHandler(_fixture.SectionReader, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Children, _fixture.Details);
     }
 
     private Task<Result<ShiftDto>> Add(Guid? unitId) => _add.Handle(new AddShiftCommand(1, _fixture.Clock.Now.AddHours(1), _fixture.Clock.Now.AddHours(9),
@@ -116,7 +116,7 @@ public class ShiftUnitsHandle
         await _fixture.Units.ApplyAsync(State(SeoUnit()), Ct);
         var shift = ShiftBuilder.Planned(_fixture.Clock.Now.AddHours(1));
         _fixture.Stored(shift);
-        var update = new UpdateShiftHandler(_fixture.Changes, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Notices);
+        var update = new UpdateShiftHandler(_fixture.Changes, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Followers, _fixture.Notices);
         UpdateShiftCommand Command(Guid unitId) =>
             new(shift.Id, shift.SectionId!.Value, shift.StartsAt, shift.EndsAt, [new RotaEntry("m", "manager")], unitId);
 
@@ -162,7 +162,7 @@ public class ShiftUnitsHandle
     {
         var shift = ShiftBuilder.Planned(_fixture.Clock.Now.AddHours(1));
         _fixture.Stored(shift);
-        var update = new UpdateShiftHandler(_fixture.Changes, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Notices);
+        var update = new UpdateShiftHandler(_fixture.Changes, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Followers, _fixture.Notices);
 
         var result = await update.Handle(new UpdateShiftCommand(shift.Id, null, shift.StartsAt, shift.EndsAt, [new RotaEntry("m", "manager")]), Ct);
 

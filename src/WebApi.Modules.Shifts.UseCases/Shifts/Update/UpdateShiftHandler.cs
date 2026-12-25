@@ -1,9 +1,10 @@
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Authority;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Roles;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Children;
 
 namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Update;
 
-public sealed class UpdateShiftHandler(ShiftChanges changes, ShiftUnits units, ShiftRota rota, ShiftAuthority authority, ShiftOverlaps overlaps,
+public sealed class UpdateShiftHandler(ShiftChanges changes, ShiftUnits units, ShiftRota rota, ShiftAuthority authority, ShiftOverlaps overlaps, ShiftFollowers followers,
     ShiftNotices notices)
     : ICommandHandler<UpdateShiftCommand, Result<ShiftDto>>
 {
@@ -47,7 +48,7 @@ public sealed class UpdateShiftHandler(ShiftChanges changes, ShiftUnits units, S
             if (!assignments.IsSuccess) return Failed(assignments);
 
             var (before, startsAt, endsAt, unitBefore) = (shift.Rota, shift.StartsAt, shift.EndsAt, shift.UnitId);
-            if (unit is { } moved && shift.UnitId is null) shift.MoveToUnit(moved);
+            if (unit is { } given && shift.UnitId is null) shift.MoveToUnit(given);
             shift.Reschedule(command.StartsAt, command.EndsAt);
             shift.SetRota(assignments.Value);
             if (shift.StartsAt != startsAt || shift.EndsAt != endsAt || shift.UnitId != unitBefore)
@@ -55,6 +56,12 @@ public sealed class UpdateShiftHandler(ShiftChanges changes, ShiftUnits units, S
                 await hold(shift.UnitId);
                 var free = await overlaps.CheckAsync(shift, unitBefore is null ? null : (startsAt, endsAt), ct);
                 if (!free.IsSuccess) return free;
+                if (shift.StartsAt != startsAt || shift.EndsAt != endsAt)
+                {
+                    shift.Unfollow(); // it has times of its own now
+                    var moved = await followers.MoveAsync(change, ct);
+                    if (!moved.IsSuccess) return moved;
+                }
             }
 
             // A published shift reports its changes: the rota's, then the shift as it is now.

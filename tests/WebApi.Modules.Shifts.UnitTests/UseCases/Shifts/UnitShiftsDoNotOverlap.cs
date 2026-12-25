@@ -40,13 +40,13 @@ public class UnitShiftsDoNotOverlap
         Shift.Create(unit is null ? 1 : null, from, to, [ShiftBuilder.Lead("m")], unit).WithId(id);
 
     private Task<Result<ShiftDto>> Add(DateTimeOffset from, DateTimeOffset to, Guid? unit = null) =>
-        new AddShiftHandler(_fixture.Shifts, _fixture.SectionReader, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Details)
+        new AddShiftHandler(_fixture.SectionReader, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Children, _fixture.Details)
             .Handle(new AddShiftCommand(null, from, to, [new RotaEntry("m", "manager")], unit ?? Sport), Ct).AsTask();
 
     private Task<Result<ShiftDto>> Update(Shift shift, DateTimeOffset from, DateTimeOffset to, Guid? unit = null)
     {
         _fixture.Stored(shift);
-        return new UpdateShiftHandler(_fixture.Changes, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Notices)
+        return new UpdateShiftHandler(_fixture.Changes, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Followers, _fixture.Notices)
             .Handle(new UpdateShiftCommand(shift.Id, null, from, to, [new RotaEntry("m", "manager")], unit), Ct).AsTask();
     }
 
@@ -55,8 +55,7 @@ public class UnitShiftsDoNotOverlap
         var template = ShiftTemplate.Create(Sport, "Desk", new TimeOnly(startHour, 0), TimeSpan.FromHours(hours), [("manager", 1)], [("m", "manager")]).WithId(5);
         var templates = Substitute.For<IReadRepository<ShiftTemplate>>();
         templates.FirstOrDefaultAsync(Arg.Any<ISpecification<ShiftTemplate>>(), Arg.Any<CancellationToken>()).Returns(template);
-        return new CloneTemplateHandler(templates, _fixture.Moved, _fixture.Shifts, _fixture.Units, _fixture.Authority, _fixture.Roles, _fixture.UnitMembers,
-            _fixture.Overlaps, _fixture.Details).Handle(new CloneTemplateCommand(5, date), Ct).AsTask();
+        return new CloneTemplateHandler(templates, _fixture.Units, _fixture.Authority, _fixture.Clones, _fixture.Children, _fixture.Details).Handle(new CloneTemplateCommand(5, date), Ct).AsTask();
     }
 
     [Theory]
@@ -146,19 +145,19 @@ public class UnitShiftsDoNotOverlap
         _fixture.ShiftRows.Add(twin);
 
         (await Update(twin, At(9), At(17))).IsSuccess.ShouldBeTrue(); // the rota only
-        (await new PublishShiftHandler(_fixture.Changes, _fixture.Authority, _fixture.Notices).Handle(new PublishShiftCommand(10), Ct)).IsSuccess.ShouldBeTrue();
+        (await new PublishShiftHandler(_fixture.Changes, _fixture.Authority, _fixture.Followers, _fixture.Notices).Handle(new PublishShiftCommand(10), Ct)).IsSuccess.ShouldBeTrue();
         (await Update(twin, At(9), At(18))).IsSuccess.ShouldBeTrue(); // longer, but it crosses #9 no more than before
         (await Update(twin, At(13), At(18))).IsSuccess.ShouldBeTrue(); // less
         (await Update(twin, At(12), At(18))).Status.ShouldBe(ResultStatus.Conflict); // more again
     }
 
     [Fact]
-    public async Task TheUnitIsHeldFromTheCheckUntilTheSave()
+    public async Task PlanningIsHeldFromTheCheckUntilTheSave()
     {
         var steps = new List<string>();
         var held = Substitute.For<IAsyncDisposable>();
         held.When(h => h.DisposeAsync()).Do(_ => steps.Add("release"));
-        _fixture.Planning.AcquireAsync(Sport, Arg.Any<CancellationToken>()).Returns(_ => { steps.Add("hold"); return held; });
+        _fixture.Planning.AcquireAsync(Arg.Any<CancellationToken>()).Returns(_ => { steps.Add("hold"); return held; });
         _fixture.ShiftReader.When(r => r.ListAsync(Arg.Any<UnitShiftsCrossingSpec>(), Arg.Any<CancellationToken>())).Do(_ => steps.Add("check"));
         _fixture.Shifts.When(r => r.AddAsync(Arg.Any<Shift>(), Arg.Any<CancellationToken>())).Do(_ => steps.Add("save"));
         _fixture.Shifts.When(r => r.UpdateAsync(Arg.Any<Shift>(), Arg.Any<CancellationToken>())).Do(_ => steps.Add("save"));

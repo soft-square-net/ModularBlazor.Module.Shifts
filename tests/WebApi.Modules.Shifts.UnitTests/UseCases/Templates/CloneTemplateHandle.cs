@@ -18,12 +18,10 @@ public class CloneTemplateHandle
 
     private readonly ShiftsFixture _fixture = new("dept-manager");
     private readonly IReadRepository<ShiftTemplate> _templates = Substitute.For<IReadRepository<ShiftTemplate>>();
-    private readonly IReadRepository<SectionUnitMap> _maps = Substitute.For<IReadRepository<SectionUnitMap>>();
 
     public CloneTemplateHandle()
     {
         _fixture.Shifts.AddAsync(Arg.Any<Shift>(), Arg.Any<CancellationToken>()).Returns(c => c.Arg<Shift>());
-        _maps.ListAsync(Arg.Any<ISpecification<SectionUnitMap>>(), Arg.Any<CancellationToken>()).Returns([]);
         _fixture.Manages(Department);
     }
 
@@ -38,8 +36,7 @@ public class CloneTemplateHandle
     {
         template.WithId(5);
         _templates.FirstOrDefaultAsync(Arg.Any<ISpecification<ShiftTemplate>>(), Arg.Any<CancellationToken>()).Returns(template);
-        return new CloneTemplateHandler(_templates, _maps, _fixture.Shifts, _fixture.Units, _fixture.Authority, _fixture.Roles, _fixture.UnitMembers,
-            _fixture.Overlaps, _fixture.Details).Handle(new CloneTemplateCommand(5, date), Ct).AsTask();
+        return new CloneTemplateHandler(_templates, _fixture.Units, _fixture.Authority, _fixture.Clones, _fixture.Children, _fixture.Details).Handle(new CloneTemplateCommand(5, date), Ct).AsTask();
     }
 
     private static ShiftTemplate Morning(Guid unitId, params (string UserId, string RoleKey)[] members) =>
@@ -125,7 +122,7 @@ public class CloneTemplateHandle
     {
         await Units(departmentZone: "Europe/Berlin");
         _fixture.Section.WithId(3);
-        _maps.ListAsync(Arg.Any<ISpecification<SectionUnitMap>>(), Arg.Any<CancellationToken>())
+        _fixture.Moved.ListAsync(Arg.Any<ISpecification<SectionUnitMap>>(), Arg.Any<CancellationToken>())
             .Returns([new SectionUnitMap(3, Sport, _fixture.Clock.Now, "admin-1")]);
 
         var clone = (await Clone(Morning(Sport), new DateOnly(2026, 11, 30))).Value;

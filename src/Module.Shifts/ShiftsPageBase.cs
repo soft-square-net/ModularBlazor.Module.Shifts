@@ -147,7 +147,12 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
         ShiftFormException form => L[form.Message],
         ShiftsApiException api when RotaRefusal.Of(api.StatusCode, ProblemDetail(api)) is var (text, people) => L[text, People(people)],
         ShiftsApiException api when OverlapRefusal.Of(api.StatusCode, ProblemDetail(api)) is var (id, startsAt, endsAt) =>
-            L[OverlapRefusal.Text, id, Window(startsAt, endsAt)],
+            L[OverlapRefusal.Text, id, Window(startsAt, endsAt, PlannedUnit)],
+        ShiftsApiException api when ChildShifts.Refusal(api.StatusCode, ProblemDetail(api)) is var (child, unit, reason) =>
+            OverlapRefusal.Of(api.StatusCode, reason) is var (other, startsAt, endsAt)
+                ? L[ChildShifts.NotFollowedOverlap, child, UnitName(unit), other, Window(startsAt, endsAt, unit)]
+                : api.StatusCode == 403 ? L[ChildShifts.NotFollowedForbidden, child, UnitName(unit)]
+                : L[ChildShifts.NotFollowed, child, UnitName(unit), reason],
         ShiftsApiException { StatusCode: 400 } api when Mentions(api, "no tenant") =>
             L["400: no tenant. Shifts belong to a tenant: sign in to one (your organisation) to manage its shifts."],
         ShiftsApiException { StatusCode: 401 } => L["401: the gateway did not accept the access token. Sign in again."],
@@ -161,10 +166,10 @@ public abstract class ShiftsPageBase : ComponentBase, IAsyncDisposable
         _ => ex.Message,
     };
 
-    /// <summary>A shift's date and times on the planned unit's clock, as a left-to-right run of its own.</summary>
-    private string Window(DateTimeOffset startsAt, DateTimeOffset endsAt)
+    /// <summary>A shift's date and times on a unit's clock, as a left-to-right run of its own.</summary>
+    private string Window(DateTimeOffset startsAt, DateTimeOffset endsAt, Guid? unitId)
     {
-        var zone = ClockOf(PlannedUnit).Zone;
+        var zone = ClockOf(unitId).Zone;
         return $"{LeftToRight}{ZoneTime.Date(ZoneTime.DateOf(startsAt, zone))} {ZoneTime.Range(startsAt, endsAt, zone)}{PopDirection}";
     }
 

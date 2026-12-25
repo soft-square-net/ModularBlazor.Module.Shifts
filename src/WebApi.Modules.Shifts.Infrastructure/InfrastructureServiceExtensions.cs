@@ -24,7 +24,7 @@ public static class InfrastructureServiceExtensions
     /// <item>the unit cache's store, the HTTP access to Organization (settings <c>Shifts:Organization</c>) and the cache's
     /// first fill per tenant, registered after the migrations so it runs on a migrated database;</item>
     /// <item>the default role definitions, seeded per tenant (also after the migrations);</item>
-    /// <item>the planning lock of a unit (<see cref="UnitPlanningLock"/>), so its shifts cannot come to overlap;</item>
+    /// <item>the planning lock (<see cref="ShiftPlanningLock"/>), so the shifts of a unit cannot come to overlap;</item>
     /// <item>live: the <c>shift.changed</c> nudges (<see cref="ShiftLive"/>) and the resolver of the <c>shifts:shift:{id}</c>
     /// topics (<see cref="ShiftLiveScopes"/>);</item>
     /// <item>the clock (<see cref="ShiftClock"/>, a hosted service): every minute, per tenant, under a try-lock in the
@@ -43,7 +43,7 @@ public static class InfrastructureServiceExtensions
         services.AddSingleton<ITenantInitializer, UnitCacheInitializer>();
         services.AddSingleton<ITenantInitializer, ShiftRolesInitializer>();
 
-        services.AddScoped<IUnitPlanningLock, UnitPlanningLock>();
+        services.AddScoped<IShiftPlanningLock, ShiftPlanningLock>();
         services.AddScoped<IShiftLive, ShiftLive>();
         services.AddScoped<ILiveScopeResolver, ShiftLiveScopes>();
 

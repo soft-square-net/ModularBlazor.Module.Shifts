@@ -71,7 +71,7 @@
         }
         else
         {
-          <button type="button" class="mud-button-root mud-button-outlined mud-button-surface sh-danger mud-button-medium" @onclick="() => _confirmDelete = true" disabled="@Busy">@L["Delete"]</button>
+          <button type="button" class="mud-button-root mud-button-outlined mud-button-surface sh-danger mud-button-medium" @onclick="AskDeleteAsync" disabled="@Busy">@L["Delete"]</button>
         }
       </div>
     </header>
@@ -84,8 +84,50 @@
       }
     </div>
 
+    @if (_confirmDelete)
+    {
+      <div class="sh-problem" role="alert">
+        <p>@L["Delete shift #{0} for good?", _shift.Id]</p>
+        @if (_children is null)
+        {
+          <p>@L["The shifts of the units below could not be read, so this page cannot say which of them go too."]</p>
+        }
+        else if (Gone.Count > 0)
+        {
+          <p>@L["Shifts of units below that are deleted with it: {0}", Gone.Count]</p>
+          <ul class="sh-list">
+            @foreach (var child in Gone)
+            {
+              <li @key="child.Id"><bdi>@PlaceOf(child)</bdi> · @L["Shift #{0}", child.Id]</li>
+            }
+          </ul>
+        }
+        @if (_children?.Count(c => !c.DeletedWithParent) is > 0 and var kept)
+        {
+          <p>@L["Shifts of units below that stay: {0}", kept]</p>
+        }
+      </div>
+    }
+
+    @if (_outcomes.Count > 0)
+    {
+      <section class="mud-paper mud-elevation-2 sh-card" role="status">
+        <h2 class="mud-typography mud-typography-h6">@L["What changed in the units below"]</h2>
+        <ChildShiftResults Outcomes="_outcomes" />
+        <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-small" @onclick="() => _outcomes = []">@L["Close"]</button>
+      </section>
+    }
+
     @if (_form is not null)
     {
+      @if (_children?.Count(c => c.Follows) is > 0 and var following)
+      {
+        <p class="sh-muted">@L["New times apply to the shifts of the units below that follow this one too: {0}. Their people stay as they are.", following]</p>
+      }
+      @if (_shift.ParentShiftId is { } above)
+      {
+        <p class="sh-muted">@L["This shift follows shift #{0}. With times of its own it stops following it.", above]</p>
+      }
       <ShiftEditor Form="_form" Title="@L["Edit shift"]" SubmitText="@L["Save"]" Sections="_sections" Roles="_roles"
                    UnitName="@UnitName(_form.UnitId)" ZoneName="@_zoneName" Busy="Busy" Me="@Me" OnSave="SaveAsync" OnCancel="() => _form = null" />
     }
@@ -172,6 +214,33 @@
       }
     </section>
 
+    @if (_children is { Count: > 0 })
+    {
+      <section class="mud-paper mud-elevation-1 sh-card">
+        <h2 class="mud-typography mud-typography-h6">@L["Shifts of the units below"]</h2>
+        <div class="sh-scroll">
+          <table class="sh-table mud-typography-body2">
+            <thead><tr><th>@L["Unit"]</th><th>@L["Shift"]</th><th>@L["Status"]</th><th>@L["Attendance"]</th><th>@L["Follows this shift"]</th></tr></thead>
+            <tbody>
+              @foreach (var child in _children)
+              {
+                var its = ShiftState.Status(child.Shift, now);
+                var (inside, all) = ShiftState.Presence(child.Shift);
+                <tr @key="child.Shift.Id">
+                  <td><bdi>@PlaceOf(child.Shift)</bdi></td>
+                  <td><a href="shifts/@child.Shift.Id">@L["Shift #{0}", child.Shift.Id]</a></td>
+                  <td><span class="sh-chip @ShiftState.StatusClass(its)">@L[its]</span></td>
+                  <td>@L["{0} of {1} in", inside, all]</td>
+                  <td>@YesNo(child.Follows)</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="sh-muted">@L["A shift that follows this one takes its new times, is published with it and is deleted with it."]</p>
+      </section>
+    }
+
     <div class="sh-columns">
       <section class="mud-paper mud-elevation-1 sh-card">
         <h2 class="mud-typography mud-typography-h6">@L["Handover"]</h2>
@@ -209,6 +278,11 @@
           {
             <dt>@L["Unit"]</dt>
             <dd><a href="shifts?unit=@_shift.UnitId">@UnitName(_shift.UnitId)</a></dd>
+          }
+          @if (_shift.ParentShiftId is { } parent)
+          {
+            <dt>@L["Follows"]</dt>
+            <dd><a href="shifts/@parent">@L["Shift #{0}", parent]</a></dd>
           }
           @if (_shift.SectionId is not null)
           {
@@ -254,6 +328,11 @@
   private ShiftForm? _form;
   private bool _confirmDelete;
   private bool _gone;
+  /// <summary>The shifts of the units below that this one gathers; null when they could not be read.</summary>
+  private List<ChildShiftDto>? _children;
+  private IReadOnlyList<ChildShiftOutcome> _outcomes = [];
+
+  private List<ShiftDto> Gone => [.. (_children ?? []).Where(c => c.DeletedWithParent).Select(c => c.Shift)];
   private string? _handover;
   private int _shown;
   private bool _rendered;
@@ -274,6 +353,7 @@
   {
     _shown = Id;
     (_shift, _automation, _form, _handover, _confirmDelete) = (null, null, null, null, false);
+    (_children, _outcomes) = (null, []);
     await LoadAsync();
   }
 
@@ -297,6 +377,7 @@
       if (_shift is null || _shift.UnitId != shift.UnitId)
         _roles = (await api.ListEffectiveRolesAsync(shift.UnitId)).ToList();
       _automation = await api.GetShiftAutomationAsync(Id);
+      _children = (await api.ListChildShiftsAsync(Id)).ToList();
       await LoadNamesAsync(shift.Rota.SelectMany(m => new[] { m.UserId, m.CheckedInBy, m.CheckedOutBy })
         .Append(shift.HandoverBy).Append(shift.CheckedOutBy).Append(shift.EndedBy));
       Show(shift);
@@ -364,9 +445,20 @@
 
   private Task<bool> ChangeAsync(Func<ShiftsClient, Task<ShiftDto>> call, string done) => RunAsync(async () =>
   {
-    Show(await call(Api));
+    var shift = await call(Api);
+    Show(shift);
+    _outcomes = shift.Children ?? [];
+    if (_outcomes.Count > 0) _children = (await Api.ListChildShiftsAsync(Id)).ToList();
     await MudTail.ToastAsync(done, "success");
   });
+
+  /// <summary>Asks before deleting, with the shifts of the units below as they are now.</summary>
+  private async Task AskDeleteAsync()
+  {
+    _children = null;
+    await RunAsync(async () => _children = (await Api.ListChildShiftsAsync(Id)).ToList(), toast: false);
+    _confirmDelete = true;
+  }
 
   private async Task DeleteAsync()
   {

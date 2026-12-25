@@ -36,12 +36,12 @@
       else
       {
         <p>@L["Before publishing it, look at these warnings:"]</p>
-        <ul class="sh-list sh-warnings">
-          @foreach (var warning in _cloned.Warnings)
-          {
-            <li dir="auto">@warning</li>
-          }
-        </ul>
+        <CloneWarnings Warnings="_cloned.Warnings" />
+      }
+      @if (_cloned.Shift.Children is { Count: > 0 } children)
+      {
+        <p>@L["The units below it:"]</p>
+        <ChildShiftResults Outcomes="children" />
       }
       <div class="sh-actions">
         <a class="mud-button-root mud-button-filled mud-button-primary mud-button-small" href="shifts/@_cloned.Shift.Id">@L["Open the draft shift"]</a>

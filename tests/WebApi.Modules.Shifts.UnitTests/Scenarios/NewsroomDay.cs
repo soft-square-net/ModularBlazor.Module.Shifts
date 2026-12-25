@@ -104,7 +104,7 @@ public sealed class NewsroomDay
     {
         var previous = _user;
         _user = Chief;
-        try { return Ok(await new PublishShiftHandler(F.Changes, F.Authority, F.Notices).Handle(new PublishShiftCommand(shift.Id), Ct)); }
+        try { return Ok(await new PublishShiftHandler(F.Changes, F.Authority, F.Followers, F.Notices).Handle(new PublishShiftCommand(shift.Id), Ct)); }
         finally { _user = previous; }
     }
 

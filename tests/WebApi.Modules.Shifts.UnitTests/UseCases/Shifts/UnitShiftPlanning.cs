@@ -27,7 +27,7 @@ public class UnitShiftPlanning
     {
         _fixture.SectionReader.GetByIdAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(_fixture.Section);
         _fixture.Shifts.AddAsync(Arg.Any<Shift>(), Arg.Any<CancellationToken>()).Returns(c => c.Arg<Shift>());
-        _add = new AddShiftHandler(_fixture.Shifts, _fixture.SectionReader, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Details);
+        _add = new AddShiftHandler(_fixture.SectionReader, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Children, _fixture.Details);
         foreach (var unit in new[] { RootUnit(), DepartmentUnit(), SportUnit(), SeoUnit(), Snapshot(OtherDepartment, PathOf(Root, OtherDepartment), Root, "department", 1) })
             _fixture.Units.ApplyAsync(State(unit), Ct).GetAwaiter().GetResult();
     }
@@ -179,7 +179,7 @@ public class UnitShiftPlanning
 
         var shift = _fixture.Shifts.ReceivedCalls().Select(c => c.GetArguments()[0]).OfType<Shift>().First();
         _fixture.Stored(shift);
-        (await new PublishShiftHandler(_fixture.Changes, _fixture.Authority, _fixture.Notices).Handle(new PublishShiftCommand(shift.Id), Ct)).IsSuccess.ShouldBeTrue();
+        (await new PublishShiftHandler(_fixture.Changes, _fixture.Authority, _fixture.Followers, _fixture.Notices).Handle(new PublishShiftCommand(shift.Id), Ct)).IsSuccess.ShouldBeTrue();
         ShiftBuilder.CheckEveryoneIn(shift, shift.StartsAt);
         await _fixture.ShiftGrants.WriteAsync(shift, _fixture.Section, Ct);
 
@@ -200,7 +200,7 @@ public class UnitShiftPlanning
         _fixture.Stored(shift);
 
         draft.Published.ShouldBeFalse();
-        await Should.ThrowAsync<DomainException>(() => new PublishShiftHandler(_fixture.Changes, _fixture.Authority, _fixture.Notices)
+        await Should.ThrowAsync<DomainException>(() => new PublishShiftHandler(_fixture.Changes, _fixture.Authority, _fixture.Followers, _fixture.Notices)
             .Handle(new PublishShiftCommand(shift.Id), Ct).AsTask());
     }
 

@@ -4,15 +4,18 @@ using soft.square.net.WebApi.Modules.Shifts.Core.ShiftAggregate.Specifications;
 
 namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
 
-/// <summary>One change at a time to the times of a unit's shifts, across every replica that serves the tenant.</summary>
-public interface IUnitPlanningLock
+/// <summary>
+/// One change at a time to the times of a tenant's shifts, across every replica that serves it. One lock for the tenant,
+/// not one per unit: a shift is planned and moved together with the shifts of the units below it.
+/// </summary>
+public interface IShiftPlanningLock
 {
-    /// <summary>Waits for the unit's lock; it is held until disposed.</summary>
-    Task<IAsyncDisposable> AcquireAsync(Guid unitId, CancellationToken ct);
+    /// <summary>Waits for the lock; it is held until disposed.</summary>
+    Task<IAsyncDisposable> AcquireAsync(CancellationToken ct);
 }
 
 /// <summary>
-/// The shifts of one unit do not cross in time. Everything that plans a shift or changes its times holds the unit
+/// The shifts of one unit do not cross in time. Everything that plans a shift or changes its times holds the lock
 /// (<see cref="HoldAsync"/>) from the check until the save, so two requests at once cannot both pass.
 /// <list type="bullet">
 /// <item>Drafts and published shifts count until they are checked out; a deleted shift is gone.</item>
@@ -21,11 +24,11 @@ public interface IUnitPlanningLock
 /// <item>Only the unit itself: the units above and below it plan on their own. A shift without a unit is not checked.</item>
 /// </list>
 /// </summary>
-public sealed class ShiftOverlaps(IReadRepository<Shift> shifts, IUnitPlanningLock planning)
+public sealed class ShiftOverlaps(IReadRepository<Shift> shifts, IShiftPlanningLock planning)
 {
-    /// <summary>Holds the planning of the unit until disposed (nothing to hold without a unit).</summary>
+    /// <summary>Holds the planning until disposed (nothing to hold for a shift without a unit).</summary>
     public async Task<IAsyncDisposable?> HoldAsync(Guid? unitId, CancellationToken ct) =>
-        unitId is { } id ? await planning.AcquireAsync(id, ct) : null;
+        unitId is null ? null : await planning.AcquireAsync(ct);
 
     /// <summary>
     /// Refuses (Conflict) when <paramref name="shift"/>, as it is now, crosses another shift of its unit.

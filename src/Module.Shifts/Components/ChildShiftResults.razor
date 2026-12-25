@@ -1,0 +1,39 @@
+@using soft.square.net.Module.Shifts.Model
+@inject IStringLocalizerFactory Texts
+
+@*
+  What planning, moving or publishing a shift did to the shifts of the units below it, one line per unit: made from its
+  template, there already, moved, published; then, marked, the units that were left out or whose shift is still a draft.
+*@
+
+@foreach (var group in Outcomes.GroupBy(ChildShifts.NeedsAttention).OrderBy(g => g.Key))
+{
+  <ul class="sh-list @(group.Key ? "sh-warnings" : "")" @key="group.Key">
+    @foreach (var outcome in group)
+    {
+      var (text, shiftId) = ChildShifts.Text(outcome);
+      <li @key="outcome.UnitId">
+        <strong><bdi>@NameOf(outcome)</bdi></strong>:
+        @(shiftId is { } named ? L[text, named] : L[text])
+        @if (outcome.ShiftId is { } id)
+        {
+          @(" ")<a href="shifts/@id" aria-label="@L["Open shift #{0}", id]">@L["Open"]</a>
+        }
+        @if (outcome.Warnings.Count > 0)
+        {
+          <CloneWarnings Warnings="outcome.Warnings" />
+        }
+      </li>
+    }
+  </ul>
+}
+
+@code {
+  [Parameter, EditorRequired] public IReadOnlyList<ChildShiftOutcome> Outcomes { get; set; } = [];
+
+  private IStringLocalizer? _l;
+  private IStringLocalizer L => _l ??= Texts.Create(typeof(ShiftsPageBase));
+
+  private static string NameOf(ChildShiftOutcome outcome) =>
+    CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" && !string.IsNullOrWhiteSpace(outcome.UnitNameAr) ? outcome.UnitNameAr : outcome.UnitNameEn;
+}

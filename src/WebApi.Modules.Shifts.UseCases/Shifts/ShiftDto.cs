@@ -1,4 +1,5 @@
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Attendance;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts.Children;
 
 namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
 
@@ -12,10 +13,14 @@ namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Shifts;
 /// <param name="CheckInOpensAt">The start minus the early check-in threshold.</param>
 /// <param name="UnitInfo">The unit's names and clock, so a rota member who may not list the units can read their shift
 /// (null for a shift with no unit, or one the module does not know).</param>
+/// <param name="ParentShiftId">The shift of a unit above that this one follows (its times, publishing and deletion); null when it stands on its own.</param>
+/// <param name="Children">In the answer to planning, changing or publishing a shift: what that did to the shifts of the
+/// units below. Null when a shift is only read (see GET /shifts/{id}/children).</param>
 public sealed record ShiftDto(int Id, int? SectionId, string Section, IReadOnlyList<string> Categories, DateTimeOffset StartsAt, DateTimeOffset EndsAt,
     bool Published, bool Running, DateTimeOffset? CheckedOutAt, string? CheckedOutBy, string GrantSource, IReadOnlyList<RotaMemberDto> Rota,
     Guid? UnitId, bool Ended, DateTimeOffset CheckInOpensAt, string? HandoverNote, string? HandoverBy, DateTimeOffset? HandoverAt,
-    AttendanceThresholdsDto Thresholds, DateTimeOffset? EndedAt, string? EndedBy, ShiftUnitDto? UnitInfo);
+    AttendanceThresholdsDto Thresholds, DateTimeOffset? EndedAt, string? EndedBy, ShiftUnitDto? UnitInfo, int? ParentShiftId,
+    IReadOnlyList<ChildShiftOutcome>? Children = null);
 
 /// <summary>
 /// What a shift says about its unit: its names, and the clock the shift is on (the unit's own time zone, else the

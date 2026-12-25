@@ -48,6 +48,7 @@ public sealed class ShiftsRoutes : ICarterModule
         Shifts.ListEnded.Map(shifts);
         Shifts.List.Map(shifts);
         Shifts.GetById.Map(shifts);
+        Shifts.ListChildren.Map(shifts);
         Shifts.GetAutomation.Map(shifts);
         Shifts.Add.Map(shifts);
         Shifts.Update.Map(shifts);

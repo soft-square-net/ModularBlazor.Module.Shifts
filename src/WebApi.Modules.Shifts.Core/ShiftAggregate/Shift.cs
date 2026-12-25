@@ -22,6 +22,13 @@ public sealed class Shift : AggregateRoot<int>, ITenantOwned
     /// when their section moves to Organization; it replaces <see cref="SectionId"/> once the move is done.
     /// </summary>
     public Guid? UnitId { get; private set; }
+    /// <summary>
+    /// The shift of a unit above that this one was made with: while it is set, that shift's times, publishing and
+    /// deletion apply here too. Null for a shift planned on its own, or once it has gone its own way (<see cref="Unfollow"/>).
+    /// </summary>
+    public int? ParentShiftId { get; private set; }
+    /// <summary>Only set by <see cref="Follow"/>, so a parent and its children go in one save; not loaded by the specifications.</summary>
+    public Shift? Parent { get; private set; }
     public DateTimeOffset StartsAt { get; private set; }
     public DateTimeOffset EndsAt { get; private set; }
     public bool Published { get; private set; }
@@ -99,6 +106,22 @@ public sealed class Shift : AggregateRoot<int>, ITenantOwned
     {
         if (unitId == Guid.Empty) throw new DomainException("A shift's unit cannot be empty.");
         UnitId = unitId;
+    }
+
+    /// <summary>This shift is made with <paramref name="parent"/>, which has the same times and may not be saved yet.</summary>
+    public void Follow(Shift parent)
+    {
+        if (ReferenceEquals(parent, this)) throw new DomainException("A shift cannot follow itself.");
+        if (parent.StartsAt != StartsAt || parent.EndsAt != EndsAt) throw new DomainException("A shift follows one with the same times.");
+        Parent = parent;
+        ParentShiftId = parent.Id == 0 ? null : parent.Id; // EF fills it in with the save
+    }
+
+    /// <summary>The shift goes its own way: its times were changed on their own, or its parent shift is gone.</summary>
+    public void Unfollow()
+    {
+        Parent = null;
+        ParentShiftId = null;
     }
 
     /// <summary>Publishes the shift: it needs exactly one lead. Its members may then check in.</summary>
