@@ -72,7 +72,7 @@ public sealed class ShiftsFixture
         Authority = new ShiftAuthority(Access, Units);
         ShiftUnits = new ShiftUnits(Moved, Units);
         Roles = new ShiftRoles(RoleReader, Units);
-        UnitMembers = new UnitMembers(Organization, NullLogger<UnitMembers>.Instance);
+        UnitMembers = new UnitMembers(Organization, Units, NullLogger<UnitMembers>.Instance);
         Rota = new ShiftRota(Roles, Units, UnitMembers);
         Thresholds = new ShiftThresholds(AttendanceStore, Units, Microsoft.Extensions.Options.Options.Create(Options));
         ShiftGrants = new ShiftGrants(Grants, Units, Roles, Thresholds, Moved);

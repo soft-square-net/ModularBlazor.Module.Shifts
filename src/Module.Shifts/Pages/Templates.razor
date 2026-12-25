@@ -95,12 +95,11 @@
 
       <fieldset class="sh-rota">
         <legend>@L["Default members"]</legend>
-        <p class="sh-muted">@L["A clone puts them on the rota. They must belong to the unit or a unit above it; at most one is a lead."]</p>
+        <p class="sh-muted">@L["A clone puts them on the rota. The list has the people of the unit and of the units below it; at most one is a lead."]</p>
         @foreach (var (row, index) in _form.Members.Select((r, i) => (r, i)))
         {
           <div class="sh-rota-row" @key="row">
-            <div class="sh-rota-user"><UserField Label="@L["Member {0}", index + 1]" Value="@NullIfEmpty(row.UserId)" ValueChanged="v => row.UserId = v ?? string.Empty"
-                                             UnitId="@_form.UnitId.ToString()" PickerTitle="@L["Choose a member"]" /></div>
+            <div class="sh-rota-user"><MemberField Label="@L["Member {0}", index + 1]" UnitId="_form.UnitId" Value="@NullIfEmpty(row.UserId)" ValueChanged="v => row.UserId = v ?? string.Empty" /></div>
             <select class="mud-input-slot" aria-label="@L["Role of member {0}", index + 1]" value="@row.RoleKey" @onchange="e => row.RoleKey = e.Value?.ToString() ?? row.RoleKey">
               @foreach (var option in RoleChoices.For(_roles, row.RoleKey, Arabic, key => L[key]))
               {

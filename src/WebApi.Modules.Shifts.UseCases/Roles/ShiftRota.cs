@@ -9,7 +9,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.UseCases.Roles;
 /// <list type="bullet">
 /// <item>every role key must name a role definition that holds for the unit (<see cref="ShiftRoles"/>); keys are
 /// compared in lowercase, so the old role names (<c>Manager</c>, <c>Desk</c>, <c>Editor</c>) still work;</item>
-/// <item>for a shift of a unit, every person must be a member of the unit or of one of its ancestors, with a sign-in
+/// <item>for a shift of a unit, every person must be a member of the unit or of a unit above or below it, with a sign-in
 /// identity that the caller may confirm (<see cref="UnitMembers"/>, decision D6). A shift with no unit (planned before its section moved) skips this.</item>
 /// </list>
 /// </summary>
@@ -29,12 +29,12 @@ public sealed class ShiftRota(ShiftRoles roles, UnitCache units, UnitMembers mem
 
         if (unitId is { } id && entries.Length > 0 && await units.FindAsync(id, ct) is { } unit)
         {
-            var eligible = await members.EligibleAsync(unit, at, ct);
+            var eligible = await members.EligibleAsync(unit, entries.Select(e => e.UserId), at, ct);
             if (!eligible.IsSuccess) return eligible.As<RotaEligibility, IReadOnlyList<RotaAssignment>>();
             var outsiders = entries.Select(e => e.UserId).Distinct().Where(u => !eligible.Value.Subjects.Contains(u)).ToArray();
             if (outsiders.Length > 0)
                 return Result.Invalid(new ValidationError("rota",
-                    $"Not a member of unit {unit.NameEn} or of a unit above it (with a sign-in identity): {string.Join(", ", outsiders)}."
+                    $"Not a member of unit {unit.NameEn} or of a unit above or below it (with a sign-in identity): {string.Join(", ", outsiders)}."
                     + (eligible.Value.SomeUnitsAboveUnread
                         ? " You may not read the members of every unit above it: adding someone who belongs only there needs org.read on that unit or above it."
                         : "")));

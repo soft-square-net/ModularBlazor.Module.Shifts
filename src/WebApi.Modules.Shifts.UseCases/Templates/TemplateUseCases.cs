@@ -107,7 +107,7 @@ public sealed record TemplateParts(IReadOnlyList<(string RoleKey, int Count)> Sl
 
 /// <summary>
 /// The rules a template's contents follow, on save: the caller manages the unit; every role key holds for the unit;
-/// at most one default member is in a lead role; every default member belongs to the unit or a unit above it (D6).
+/// at most one default member is in a lead role; every default member belongs to the unit or a unit above or below it (D6).
 /// </summary>
 public sealed class TemplateRules(UnitCache units, ShiftAuthority authority, ShiftRota rota, ShiftCaller caller)
 {
@@ -167,7 +167,7 @@ public sealed class CloneTemplateHandler(
         var (startsAt, endsAt) = template.WindowOn(command.Date, zone);
 
         var set = await roles.ForUnitAsync(unit.Id, ct);
-        var eligible = template.DefaultMembers.Count == 0 ? null : await members.EligibleAsync(unit, startsAt, ct);
+        var eligible = template.DefaultMembers.Count == 0 ? null : await members.EligibleAsync(unit, template.DefaultMembers.Select(m => m.UserId), startsAt, ct);
         if (eligible is { IsSuccess: false }) return eligible.As<RotaEligibility, TemplateCloneResult>();
 
         var rota = new List<RotaAssignment>();
@@ -176,7 +176,7 @@ public sealed class CloneTemplateHandler(
             if (set.Find(member.RoleKey) is not { } role)
                 warnings.Add($"{member.UserId} was left out: no role '{member.RoleKey}' holds for this unit any more.");
             else if (eligible?.Value.Subjects.Contains(member.UserId) != true)
-                warnings.Add($"{member.UserId} was left out: not a member of the unit or of a unit above it on {command.Date:yyyy-MM-dd}."
+                warnings.Add($"{member.UserId} was left out: not a member of the unit or of a unit above or below it on {command.Date:yyyy-MM-dd}."
                     + (eligible?.Value.SomeUnitsAboveUnread == true ? " (You may not read the members of every unit above it.)" : ""));
             else if (role.IsLead && rota.Any(r => r.IsLead))
                 warnings.Add($"{member.UserId} was left out: the shift has a lead already.");

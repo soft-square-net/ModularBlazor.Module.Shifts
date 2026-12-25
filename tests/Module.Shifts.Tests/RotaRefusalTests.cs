@@ -10,12 +10,12 @@ public class RotaRefusalTests
 
     [Fact]
     public void People_who_could_not_be_confirmed_are_named() =>
-        RotaRefusal.Of(400, "Not a member of unit Local News or of a unit above it (with a sign-in identity): a1, b2. You may not read the members of every unit above it: adding someone who belongs only there needs org.read on that unit or above it.")
+        RotaRefusal.Of(400, "Not a member of unit Local News or of a unit above or below it (with a sign-in identity): a1, b2. You may not read the members of every unit above it: adding someone who belongs only there needs org.read on that unit or above it.")
             .ShouldBe((RotaRefusal.NotConfirmed, "a1, b2"));
 
     [Fact]
     public void People_who_are_not_members_are_named() =>
-        RotaRefusal.Of(400, "Not a member of unit Local News or of a unit above it (with a sign-in identity): a1, b2.")
+        RotaRefusal.Of(400, "Not a member of unit Local News or of a unit above or below it (with a sign-in identity): a1, b2.")
             .ShouldBe((RotaRefusal.NotMembers, "a1, b2"));
 
     [Fact]
@@ -27,7 +27,7 @@ public class RotaRefusalTests
             .ShouldBe((RotaRefusal.Unreadable, ""));
 
     [Theory]
-    [InlineData(400, "Not a member of unit Local News or of a unit above it (with a sign-in identity): .")]
+    [InlineData(400, "Not a member of unit Local News or of a unit above or below it (with a sign-in identity): .")]
     [InlineData(403, "Managing unit 1 needs shifts.manage on it or on one of its parent units.")]
     [InlineData(503, "Shifts:Organization:BaseUrl is not set: the module cannot read the unit's members to check the rota.")]
     [InlineData(503, "The Organization unit directory could not be read: down")]
