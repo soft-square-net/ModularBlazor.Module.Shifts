@@ -187,7 +187,8 @@
     if (tasks && since is null) notes.Add(L["No task has been recorded yet: they are recorded from the day this version was installed."]);
     else if (tasks && since > from) notes.Add(L["Tasks are recorded since {0}; earlier ones are not in the report.", Ltr(ZoneTime.Stamp(since.Value, zone.Zone))]);
     if (table.Rows.Count > 0 && kind.Key is not (ReportKind.Hours or ReportKind.Editors)) notes.Add(L["Times are on each unit's clock; without a unit: {0}.", zone.Name]);
-    _result = new Result(kind, Facts(kind, p, names), table, table.ToCsvLink(), $"{kind.Key}-{p.From}-{p.To}.csv", notes);
+    _result = new Result(kind, Facts(kind, p, names), table, table.ToCsvLink(),
+      kind.Asks(ReportFields.Shift) ? $"{kind.Key}-{p.ShiftId}.csv" : $"{kind.Key}-{p.From}-{p.To}.csv", notes);
   }
 
   /// <summary>A date inside an Arabic sentence, isolated so its parts keep their order.</summary>

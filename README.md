@@ -484,7 +484,8 @@ instants, at most 366 days apart, and a shift belongs to the period it starts in
   names and the page links come from the modules' work-item types when a report runs.
 - **Since when.** Only events that arrive after this version is installed are recorded; `tasksSince` is the first.
 - **Outcomes.** `finished`: the task reached a final state while the person had it. `passed-on`: it left them for someone
-  else, or for no one (an editor who hands in). `removed`: it was deleted. `open`: they still have it.
+  else, or for no one. `removed`: it was deleted. `open`: they still have it; Content keeps an item its writer has
+  handed in assigned to them until the desk accepts it, so until then it is `open` with the state `submitted`.
 - **Worked time** ends at the shift's end for a member who is still in or whom the clock checked out.
 - **Rights.** A task of a unit outside the report, or of no unit, is left out of a report that is limited to units;
   `leftOut` counts those of the people on its shifts. A caller with `shifts.manage` on the whole tenant who asks for no
