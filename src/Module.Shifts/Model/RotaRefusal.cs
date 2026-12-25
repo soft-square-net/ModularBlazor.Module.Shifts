@@ -14,7 +14,7 @@ public static class RotaRefusal
         "400: not saved. These people are not members of this unit: {0}. You may not read the members of every unit above it, so adding someone who belongs only there needs org.read on that unit.";
 
     public const string NotMembers =
-        "400: not saved. These people are not members of this unit or of a unit above it: {0}.";
+        "400: not saved. These people are not members of this unit or of a unit above or below it: {0}.";
 
     public const string Unreadable = "503: the unit's members could not be read from Organization. Try again later.";
 

@@ -1,0 +1,92 @@
+@using soft.square.net.Module.Shifts.Model
+@using soft.square.net.ModularBlazor.Abstractions.Lookups
+@inject IHttpClientFactory HttpClients
+@inject IUserSearchService Users
+@inject IStringLocalizerFactory Texts
+
+@*
+  One person of a unit or of a unit below it. The Platform's UserField searches the whole tenant, and its "Browse…"
+  picker only starts in a unit, so this field looks people up in the unit itself (UnitPeople). The list opens on focus,
+  before anything is typed. The value is the user id; a saved person from outside the unit stays, by name, until the
+  user removes or changes them.
+*@
+
+<div class="mud-input-control mud-user-field">
+  <span class="mud-input-label">@Label</span>
+  @if (Value is { Length: > 0 })
+  {
+    <div class="mud-lookup-picker__chips mud-user-field__chips" aria-label="@Label">
+      <span class="mud-lookup-chip mud-lookup-chip--selected mud-user-field__chip @(_person is null ? "mud-user-field__chip--unknown" : "")" title="@(_person?.Email ?? _person?.DisplayName ?? Value)">
+        <bdi>@(_person?.DisplayName ?? (_resolving ? L["Loading…"] : L["Unknown user"]))</bdi>
+        @if (_person?.IsSuspended == true)
+        {
+          <span class="mud-user-field__suspended">@L["Suspended"]</span>
+        }
+        <button type="button" aria-label="@L["Remove {0}", _person?.DisplayName ?? Value]" @onclick="() => SetAsync(null)">✕</button>
+      </span>
+    </div>
+  }
+  @if (Value is not { Length: > 0 } || _changing)
+  {
+    <LookupAutocomplete Source="SearchAsync" Parent="@UnitId.ToString()" Placeholder="@L["Type a name…"]" MinChars="0" ValueChanged="PickedAsync" />
+  }
+  else
+  {
+    <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small" @onclick="() => _changing = true">@L["Change"]</button>
+  }
+</div>
+
+@code {
+  [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+  /// <summary>The unit whose people, with those of the units below it, are offered.</summary>
+  [Parameter, EditorRequired] public Guid UnitId { get; set; }
+
+  /// <summary>The user id, or null.</summary>
+  [Parameter] public string? Value { get; set; }
+  [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+  private IStringLocalizer? _l;
+  private UserItem? _person;
+  private string? _shown; // the id _person was looked up for
+  private bool _resolving;
+  private bool _changing;
+
+  private IStringLocalizer L => _l ??= Texts.Create(typeof(ShiftsPageBase));
+
+  private static bool Arabic => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+
+  protected override async Task OnParametersSetAsync()
+  {
+    if (_shown == Value) return;
+    var id = _shown = Value;
+    _person = null;
+    if (string.IsNullOrEmpty(id)) return;
+    _resolving = true;
+    var known = await Users.ResolveAsync([id]);
+    if (_shown != id) return; // another person was chosen meanwhile
+    _person = known.GetValueOrDefault(id);
+    _resolving = false;
+  }
+
+  private async Task<LookupPage> SearchAsync(LookupQuery query, CancellationToken ct)
+  {
+    try
+    {
+      return await UnitPeople.SearchAsync(HttpClients.CreateClient(HttpClientNames.WebApi), UnitId, query, Arabic, L["Suspended"], ct);
+    }
+    catch (AccessTokenNotAvailableException e)
+    {
+      e.Redirect(); // the session ended: sign in again and come back
+      return new LookupPage([], false);
+    }
+  }
+
+  private Task PickedAsync(LookupItem? item) => item is null ? Task.CompletedTask : SetAsync(item.Key);
+
+  private Task SetAsync(string? id)
+  {
+    _changing = false;
+    return ValueChanged.InvokeAsync(id);
+  }
+}

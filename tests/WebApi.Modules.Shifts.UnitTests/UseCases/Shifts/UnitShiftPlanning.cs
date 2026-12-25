@@ -13,7 +13,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.UnitTests.UseCases.Shifts;
 
 /// <summary>
 /// Planning a unit's shift: manager rights come down the tree (shifts.manage on the unit's scopes), the rota's people
-/// come from the unit or a unit above it (D6) and its roles from the definitions that hold for the unit, and the grants
+/// come from the unit or a unit above or below it (D6) and its roles from the definitions that hold for the unit, and the grants
 /// follow those definitions.
 /// </summary>
 public class UnitShiftPlanning
@@ -74,6 +74,47 @@ public class UnitShiftPlanning
         ok.IsSuccess.ShouldBeTrue();
         outsider.Status.ShouldBe(ResultStatus.Invalid);
         outsider.ValidationErrors.Single().ErrorMessage.ShouldContain("seo-only");
+    }
+
+    [Fact]
+    public async Task TheRotaMayAlsoComeFromAUnitBelow()
+    {
+        _fixture.ShiftAdmin();
+        _fixture.Member(Department, "lead");
+        _fixture.Member(Sport, "from-sport");
+        _fixture.Member(OtherDepartment, "elsewhere");
+
+        (await Add(Department, new RotaEntry("lead", "manager"), new RotaEntry("from-sport", "desk"))).IsSuccess.ShouldBeTrue();
+        var outsider = await Add(Department, new RotaEntry("lead", "manager"), new RotaEntry("elsewhere", "desk"));
+
+        outsider.Status.ShouldBe(ResultStatus.Invalid);
+        outsider.ValidationErrors.Single().ErrorMessage.ShouldContain("(with a sign-in identity): elsewhere.");
+    }
+
+    [Fact]
+    public async Task TheUnitsBelowAreReadOnlyForSomeoneNotFoundYet()
+    {
+        _fixture.ShiftAdmin();
+        _fixture.Member(Department, "lead");
+
+        (await Add(Department, new RotaEntry("lead", "manager"))).IsSuccess.ShouldBeTrue();
+
+        await _fixture.Directory.DidNotReceive().MembersOfAsync(Sport, Arg.Any<CancellationToken>());
+        await _fixture.Directory.DidNotReceive().MembersOfAsync(Seo, Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(System.Net.HttpStatusCode.NotFound, ResultStatus.Ok)]
+    [InlineData(System.Net.HttpStatusCode.Forbidden, ResultStatus.Ok)]
+    [InlineData(System.Net.HttpStatusCode.InternalServerError, ResultStatus.Unavailable)]
+    public async Task AUnitBelowThatIsGoneOrClosedAddsNobodyAndAnotherFailureStopsTheCheck(System.Net.HttpStatusCode answer, ResultStatus expected)
+    {
+        _fixture.ShiftAdmin();
+        _fixture.Member(Seo, "from-seo");
+        _fixture.Directory.MembersOfAsync(Sport, Arg.Any<CancellationToken>())
+            .Returns<IReadOnlyList<DirectoryMemberDto>>(_ => throw new HttpRequestException("refused", null, answer));
+
+        (await Add(Department, new RotaEntry("from-seo", "manager"))).Status.ShouldBe(expected); // Sport is read before SEO
     }
 
     [Fact]

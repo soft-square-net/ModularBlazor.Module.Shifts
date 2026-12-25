@@ -318,13 +318,15 @@ Its roles must hold for the unit and its default members must be members of it (
   its Sections. Adding, changing, publishing, checking out and deleting a unit's shift all check it. A shift with no
   unit, sections, the move to Organization and the units resync need `shifts.manage` tenant-wide. A service client that
   checks shifts out (the workflow) needs it tenant-wide too.
-- **Rota members (D6).** Everyone on a unit's rota must be a member of the unit or of a unit above it (Organization's
-  `MembersOf`, read with the caller's token) at the shift's start, with an identity (`subject`, matched against the
-  rota's user id). Organization asks `org.read` on the unit read or above it. So the caller needs it on the shift's
-  unit (403 without it; an Organization position gives it). A manager of one unit usually holds it there only: they
-  plan with the unit's own members. A unit above that Organization refuses them adds nobody, so someone who belongs
-  only there is refused (400, naming them) until the caller has `org.read` there. Without Organization configured, or
-  when it does not answer, the change is refused with 503. A shift with no unit skips the check.
+- **Rota members (D6).** Everyone on a unit's rota must be a member of the unit, of a unit above it or of a unit below
+  it (Organization's `MembersOf`, read with the caller's token) at the shift's start, with an identity (`subject`,
+  matched against the rota's user id). Organization asks `org.read` on the unit read or above it. So the caller needs
+  it on the shift's unit (403 without it; an Organization position gives it). A manager of one unit usually holds it
+  there only: they plan with the unit's own members. A unit above that Organization refuses them adds nobody, so
+  someone who belongs only there is refused (400, naming them) until the caller has `org.read` there. The templates
+  page offers the people of the unit and of the units below it as default members (Organization's `POST
+  /api/organization/local/people/search`). Without Organization configured, or when it does not answer, the change is
+  refused with 503. A shift with no unit skips the check.
 - **Grants** carry the permissions of the role definitions; since S3 they come from check-in (see below).
 
 ## Attendance, the shift clock and events (Shifts v2, step S3)

@@ -97,6 +97,10 @@ public sealed class UnitCache(IUnitCacheStore store)
         return [.. (await store.BelowAsync(unit.Path, ct)).Where(u => !u.Removed).SelectMany(u => u.Categories).Distinct().Order(StringComparer.Ordinal)];
     }
 
+    /// <summary>The cached units below a unit that are not removed, by path.</summary>
+    public async Task<IReadOnlyList<CachedUnit>> BelowAsync(CachedUnit unit, CancellationToken ct) =>
+        [.. (await store.BelowAsync(unit.Path, ct)).Where(u => !u.Removed).OrderBy(u => u.Path, StringComparer.Ordinal)];
+
     /// <summary>Every cached unit that is not removed, by path.</summary>
     public async Task<IReadOnlyList<CachedUnit>> ListAsync(CancellationToken ct) =>
         [.. (await store.ListAsync(ct)).Where(u => !u.Removed).OrderBy(u => u.Path, StringComparer.Ordinal)];

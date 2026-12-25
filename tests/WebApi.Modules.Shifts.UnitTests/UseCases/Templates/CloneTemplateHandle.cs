@@ -82,6 +82,24 @@ public class CloneTemplateHandle
     }
 
     [Fact]
+    public async Task ADefaultMemberFromAUnitBelowIsSavedAndClonedOntoTheRota()
+    {
+        await Units(departmentZone: "Europe/Berlin");
+        _fixture.Member(Sport, "from-sport");
+        _fixture.Member(Root, "from-above");
+        var rules = new TemplateRules(_fixture.Units, _fixture.Authority, _fixture.Rota, _fixture.Caller);
+
+        var saved = await rules.CheckAsync(Department, [], [new("from-sport", "manager"), new("from-above", "desk")], Ct);
+        var refused = await rules.CheckAsync(Department, [], [new("stranger", "manager")], Ct);
+        var clone = (await Clone(Morning(Department, ("from-sport", "manager")), new DateOnly(2026, 11, 30))).Value;
+
+        saved.IsSuccess.ShouldBeTrue();
+        refused.Status.ShouldBe(ResultStatus.Invalid);
+        clone.Shift.Rota.Single().UserId.ShouldBe("from-sport");
+        clone.Warnings.ShouldNotContain(w => w.Contains("left out"));
+    }
+
+    [Fact]
     public async Task TheCloneIsADraftAndSaysWhatItCouldNotFill()
     {
         await Units(departmentZone: "Europe/Berlin");

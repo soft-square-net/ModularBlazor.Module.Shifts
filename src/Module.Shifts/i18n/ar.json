@@ -24,6 +24,10 @@
   "default": "افتراضي",
   "Shift #{0}": "المناوبة #{0}",
   "Loading…": "جارٍ التحميل…",
+  "Type a name…": "اكتب اسمًا…",
+  "Change": "تغيير",
+  "Unknown user": "مستخدم غير معروف",
+  "Suspended": "موقوف",
   "Publish": "نشر",
   "Check out shift": "إنهاء المناوبة",
   "Delete for good": "حذف نهائي",
@@ -91,7 +95,7 @@
   "{0} checked in.": "سجّل {0} الدخول.",
   "{0} min": "{0} دقيقة",
   "A check-in this long after the start is late.": "تسجيل الدخول بعد البداية بهذه المدة يُعدّ تأخرًا.",
-  "A clone puts them on the rota. They must belong to the unit or a unit above it; at most one is a lead.": "يضعهم النسخ في جدول المناوبة. يجب أن ينتموا إلى الوحدة أو إلى وحدة أعلى منها، ولا يزيد القادة على واحد.",
+  "A clone puts them on the rota. The list has the people of the unit and of the units below it; at most one is a lead.": "يضعهم النسخ في جدول المناوبة. تضم القائمة أفراد الوحدة والوحدات التابعة لها، ولا يزيد القادة على واحد.",
   "A lead role: a published shift has exactly one lead, who checks others in and writes the handover.": "دور قيادي: للمناوبة المنشورة قائد واحد بالضبط، يسجّل دخول الآخرين ويكتب ملاحظة التسليم.",
   "A member not in this long after the start is marked absent.": "العضو الذي لم يسجّل دخوله بعد هذه المدة من البداية يُعدّ غائبًا.",
   "A new unit under the Department": "وحدة جديدة تحت الإدارة",
@@ -260,6 +264,6 @@
   "{0} sections were not moved: see the result.": "لم يُنقل {0} من الأقسام: راجع النتيجة.",
   "403: you may not read this unit's members in Organization. Planning its rota needs org.read on the unit or on a unit above it.": "403: لا يحق لك قراءة أعضاء هذه الوحدة في الهيكل التنظيمي. يتطلب تخطيط جدول مناوبتها صلاحية org.read على الوحدة أو على وحدة أعلى منها.",
   "400: not saved. These people are not members of this unit: {0}. You may not read the members of every unit above it, so adding someone who belongs only there needs org.read on that unit.": "400: لم يتم الحفظ. هؤلاء ليسوا أعضاء في هذه الوحدة: {0}. لا يحق لك قراءة أعضاء كل الوحدات الأعلى منها، لذا فإن إضافة شخص ينتمي إلى إحداها فقط تتطلب صلاحية org.read على تلك الوحدة.",
-  "400: not saved. These people are not members of this unit or of a unit above it: {0}.": "400: لم يتم الحفظ. هؤلاء ليسوا أعضاء في هذه الوحدة ولا في وحدة أعلى منها: {0}.",
+  "400: not saved. These people are not members of this unit or of a unit above or below it: {0}.": "400: لم يتم الحفظ. هؤلاء ليسوا أعضاء في هذه الوحدة ولا في وحدة أعلى منها أو تابعة لها: {0}.",
   "503: the unit's members could not be read from Organization. Try again later.": "503: تعذرت قراءة أعضاء الوحدة من الهيكل التنظيمي. حاول مرة أخرى لاحقًا."
 }

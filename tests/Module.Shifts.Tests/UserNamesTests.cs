@@ -7,7 +7,7 @@ namespace soft.square.net.Module.Shifts.Tests;
 
 /// <summary>
 /// People by name, never by raw id: pages label user ids with the Platform's names (IUserNameService), and the forms
-/// pick people with the Platform's UserField, starting the picker in the shift's or template's unit.
+/// pick people with the Platform's UserField, or, for a template, with a field that offers its unit's people only.
 /// </summary>
 public partial class UserNamesTests
 {
@@ -82,15 +82,23 @@ public partial class UserNamesTests
         calls.ShouldHaveSingleItem().ShouldBe(["u-1"]);
     }
 
-    [Theory]
-    [InlineData("Components/ShiftEditor.razor", "Form.UnitId")]
-    [InlineData("Pages/Templates.razor", "_form.UnitId")]
-    public void Rota_forms_pick_people_with_the_user_field_in_the_unit(string file, string unit)
+    [Fact]
+    public void The_shift_form_picks_people_with_the_user_field_in_the_unit()
     {
-        var text = File.ReadAllText(Path.Combine(ModuleDir(), file));
+        var text = File.ReadAllText(Path.Combine(ModuleDir(), "Components/ShiftEditor.razor"));
 
         text.ShouldNotContain("@bind=\"row.UserId\"");
-        UserFieldTag().Match(text).Value.ShouldContain($"UnitId=\"@{unit}");
+        UserFieldTag().Match(text).Value.ShouldContain("UnitId=\"@Form.UnitId");
+    }
+
+    [Fact]
+    public void The_template_form_offers_only_its_units_people()
+    {
+        var text = File.ReadAllText(Path.Combine(ModuleDir(), "Pages/Templates.razor"));
+
+        text.ShouldNotContain("<UserField"); // it searches the whole tenant
+        text.ShouldContain("<MemberField ");
+        text.ShouldContain("UnitId=\"_form.UnitId\"");
     }
 
     [GeneratedRegex(@"<UserField\b.*?/>", RegexOptions.Singleline)]
