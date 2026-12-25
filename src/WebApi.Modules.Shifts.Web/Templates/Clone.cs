@@ -9,7 +9,7 @@ public sealed class Clone : IEndpoint
         app.MapPost("/templates/{id:int}/clone", HandleAsync)
             .RequirePermission(ShiftPermissions.Manage)
             .WithName("Shifts_CloneTemplate")
-            .WithSummary("Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings.");
+            .WithSummary("Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings. A time that crosses another shift of the unit is refused (409).");
 
     private static async Task<Results<Created<TemplateCloneResult>, ProblemHttpResult>> HandleAsync(int id, TemplateCloneRequest r, ISender sender,
         CancellationToken ct) =>

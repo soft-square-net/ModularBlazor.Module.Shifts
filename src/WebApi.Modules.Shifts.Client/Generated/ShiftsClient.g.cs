@@ -171,7 +171,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings.
+        /// Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings. A time that crosses another shift of the unit is refused (409).
         /// </summary>
         /// <returns>Created</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
@@ -208,7 +208,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Plans a shift with its rota: role keys that hold for the unit (GET /roles/effective), at most one person in a lead role (exactly one to publish), and for a shift of a unit only members of the unit or a unit above or below it. Needs shifts.manage on the unit (tenant-wide for a shift with no unit). Its unit: unitId (a cached Organization unit), or the unit its section moved to; a section that has not moved yet may plan shifts without a unit. sectionId is optional: with a unit only, the shift takes the section that moved to that unit, if any. Nothing is granted until it is published.
+        /// Plans a shift with its rota: role keys that hold for the unit (GET /roles/effective), at most one person in a lead role (exactly one to publish), and for a shift of a unit only members of the unit or a unit above or below it. Needs shifts.manage on the unit (tenant-wide for a shift with no unit). Its unit: unitId (a cached Organization unit), or the unit its section moved to; a section that has not moved yet may plan shifts without a unit. sectionId is optional: with a unit only, the shift takes the section that moved to that unit, if any. The unit's shifts do not overlap: a time that crosses another shift of the same unit that is not checked out is refused (409), and one may start exactly when another ends. Nothing is granted until it is published.
         /// </summary>
         /// <returns>Created</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
@@ -1796,7 +1796,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings.
+        /// Creates a Draft (unpublished) shift from the template on a calendar day of the unit's time zone, converted to UTC safely across daylight-saving changes. The rota is the default members; unfilled slots, a missing lead and default members who may no longer be on the rota come back as warnings. A time that crosses another shift of the unit is refused (409).
         /// </summary>
         /// <returns>Created</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>
@@ -2199,7 +2199,7 @@ namespace soft.square.net.WebApi.Modules.Shifts.Client
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Plans a shift with its rota: role keys that hold for the unit (GET /roles/effective), at most one person in a lead role (exactly one to publish), and for a shift of a unit only members of the unit or a unit above or below it. Needs shifts.manage on the unit (tenant-wide for a shift with no unit). Its unit: unitId (a cached Organization unit), or the unit its section moved to; a section that has not moved yet may plan shifts without a unit. sectionId is optional: with a unit only, the shift takes the section that moved to that unit, if any. Nothing is granted until it is published.
+        /// Plans a shift with its rota: role keys that hold for the unit (GET /roles/effective), at most one person in a lead role (exactly one to publish), and for a shift of a unit only members of the unit or a unit above or below it. Needs shifts.manage on the unit (tenant-wide for a shift with no unit). Its unit: unitId (a cached Organization unit), or the unit its section moved to; a section that has not moved yet may plan shifts without a unit. sectionId is optional: with a unit only, the shift takes the section that moved to that unit, if any. The unit's shifts do not overlap: a time that crosses another shift of the same unit that is not checked out is refused (409), and one may start exactly when another ends. Nothing is granted until it is published.
         /// </summary>
         /// <returns>Created</returns>
         /// <exception cref="ShiftsApiException">A server side error occurred.</exception>

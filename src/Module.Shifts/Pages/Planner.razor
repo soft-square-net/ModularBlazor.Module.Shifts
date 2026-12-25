@@ -153,6 +153,8 @@
 
   private Guid? UnitId => UnitPicker.Parse(_choice);
 
+  protected override Guid? PlannedUnit => UnitId;
+
   private bool CanPlan => _loaded && (UnitId is not null || (_choice == UnitPicker.NoneValue && _unmoved.Count > 0));
 
   protected override async Task OnAfterRenderAsync(bool firstRender)

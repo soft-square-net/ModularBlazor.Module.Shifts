@@ -125,4 +125,25 @@ public sealed class EfRepositoryShifts : IDisposable
         await shifts.UpdateAsync(shift, Ct);
         (await shifts.ListAsync(new OverdueShiftsSpec(afterEnd), Ct)).ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task TheCrossingSpecFindsOnlyTheUnitsOpenShiftsThatReallyCross()
+    {
+        var (unit, other) = (Guid.NewGuid(), Guid.NewGuid());
+        Shift Of(Guid u, int from, int to) => Shift.Create(null, Start.AddHours(from), Start.AddHours(to), [new("m", "manager", true)], u);
+        var (before, night, ended, elsewhere) = (Of(unit, -8, 0), Of(unit, 8, 20), Of(unit, 0, 8), Of(other, 0, 8));
+        ended.Publish();
+        ended.CheckOut("m", Start.AddHours(1));
+        await using (var context = _database.For("acme"))
+            await new EfRepository<Shift>(context).AddRangeAsync([before, night, ended, elsewhere], Ct);
+
+        await using var read = _database.For("acme");
+        var shifts = new EfRepository<Shift>(read);
+        async Task<int[]> Crossing(int from, int to, int except = 0) =>
+            [.. (await shifts.ListAsync(new UnitShiftsCrossingSpec(unit, Start.AddHours(from), Start.AddHours(to), except), Ct)).Select(s => s.Id)];
+
+        (await Crossing(0, 8)).ShouldBeEmpty(); // touches both neighbours; the third is checked out
+        (await Crossing(-1, 9)).ShouldBe([before.Id, night.Id]);
+        (await Crossing(-1, 9, except: night.Id)).ShouldBe([before.Id]);
+    }
 }

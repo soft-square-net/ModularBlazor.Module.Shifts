@@ -135,7 +135,7 @@ public sealed class TemplateRules(UnitCache units, ShiftAuthority authority, Shi
 /// <summary>
 /// Clone a template into a Draft shift on <paramref name="Date"/> (a calendar day in the unit's time zone). The rota is
 /// the template's default members; unfilled slots, a missing lead and default members who may no longer be on the
-/// rota come back as warnings, not errors.
+/// rota come back as warnings, not errors. A time that crosses another shift of the unit is refused.
 /// </summary>
 public sealed record CloneTemplateCommand(int Id, DateOnly Date) : ICommand<Result<TemplateCloneResult>>;
 
@@ -150,6 +150,7 @@ public sealed class CloneTemplateHandler(
     ShiftAuthority authority,
     ShiftRoles roles,
     UnitMembers members,
+    ShiftOverlaps overlaps,
     ShiftDetails details) : ICommandHandler<CloneTemplateCommand, Result<TemplateCloneResult>>
 {
     public async ValueTask<Result<TemplateCloneResult>> Handle(CloneTemplateCommand command, CancellationToken ct)
@@ -192,6 +193,9 @@ public sealed class CloneTemplateHandler(
 
         var map = (await maps.ListAsync(new SectionUnitMapByUnitSpec(unit.Id), ct)).FirstOrDefault();
         var shift = Shift.Create(map?.SectionId, startsAt, endsAt, rota, unit.Id);
+        await using var held = await overlaps.HoldAsync(shift.UnitId, ct);
+        var free = await overlaps.CheckAsync(shift, was: null, ct);
+        if (!free.IsSuccess) return free.As<TemplateCloneResult>();
         await shifts.AddAsync(shift, ct);
         return new TemplateCloneResult((await details.ToDtosAsync([shift], ct))[0], warnings);
     }

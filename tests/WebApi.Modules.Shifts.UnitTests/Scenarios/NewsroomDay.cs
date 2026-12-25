@@ -91,6 +91,7 @@ public sealed class NewsroomDay
     {
         if (shift.Id == 0) shift.WithId(_shifts.Count + 1);
         _shifts.Add(shift);
+        F.ShiftRows.Add(shift);
         return shift;
     }
 

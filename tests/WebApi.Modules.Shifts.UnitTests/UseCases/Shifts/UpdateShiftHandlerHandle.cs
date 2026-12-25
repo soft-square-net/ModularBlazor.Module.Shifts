@@ -10,7 +10,7 @@ public class UpdateShiftHandlerHandle
 
     public UpdateShiftHandlerHandle() => _fixture.ShiftAdmin();
 
-    private UpdateShiftHandler Handler => new(_fixture.Changes, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Notices);
+    private UpdateShiftHandler Handler => new(_fixture.Changes, _fixture.ShiftUnits, _fixture.Rota, _fixture.Authority, _fixture.Overlaps, _fixture.Notices);
 
     [Fact]
     public async Task AShiftCannotMoveToAnotherSection()

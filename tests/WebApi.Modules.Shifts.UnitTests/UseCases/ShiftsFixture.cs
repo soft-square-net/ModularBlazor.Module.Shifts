@@ -58,6 +58,10 @@ public sealed class ShiftsFixture
     public ShiftUnits ShiftUnits { get; }
     public ShiftThresholds Thresholds { get; }
     public ShiftNotices Notices { get; }
+    /// <summary>The shifts planned already (what the overlap check finds): none unless a test adds them.</summary>
+    public List<Shift> ShiftRows { get; } = [];
+    public IUnitPlanningLock Planning { get; } = Substitute.For<IUnitPlanningLock>();
+    public ShiftOverlaps Overlaps { get; }
 
     /// <summary>The section every stored shift belongs to: two categories.</summary>
     public Section Section { get; } = Section.Create("Politics desk", ["politics", "economy"], null, null);
@@ -79,6 +83,9 @@ public sealed class ShiftsFixture
         Moved.ListAsync(Arg.Any<ISpecification<SectionUnitMap>>(), Arg.Any<CancellationToken>()).Returns([]);
         Details = new ShiftDetails(ShiftReader, SectionReader, Units, Caller, Thresholds);
         Notices = new ShiftNotices(Events, Live, Units, Thresholds, Caller);
+        Overlaps = new ShiftOverlaps(ShiftReader, Planning);
+        ShiftReader.ListAsync(Arg.Any<ISpecification<Shift>>(), Arg.Any<CancellationToken>())
+            .Returns(call => ShiftRows.Where(s => call.Arg<ISpecification<Shift>>().IsSatisfiedBy(s)).ToList());
         Changes = new ShiftChanges(Shifts, SectionReader, ShiftGrants, Details, Notices);
         AttendanceStore.ListAsync(Arg.Any<ISpecification<UnitAttendance>>(), Arg.Any<CancellationToken>())
             .Returns(call => AttendanceRows.Where(r => call.Arg<ISpecification<UnitAttendance>>().IsSatisfiedBy(r)).ToList());

@@ -249,6 +249,8 @@
   private List<RoleDefinitionDto> _roles = [];
   private TimeZoneInfo _zone = TimeZoneInfo.Local;
   private string _zoneName = "";
+
+  protected override Guid? PlannedUnit => _shift?.UnitId;
   private ShiftForm? _form;
   private bool _confirmDelete;
   private bool _gone;

@@ -39,7 +39,7 @@ public class CloneTemplateHandle
         template.WithId(5);
         _templates.FirstOrDefaultAsync(Arg.Any<ISpecification<ShiftTemplate>>(), Arg.Any<CancellationToken>()).Returns(template);
         return new CloneTemplateHandler(_templates, _maps, _fixture.Shifts, _fixture.Units, _fixture.Authority, _fixture.Roles, _fixture.UnitMembers,
-            _fixture.Details).Handle(new CloneTemplateCommand(5, date), Ct).AsTask();
+            _fixture.Overlaps, _fixture.Details).Handle(new CloneTemplateCommand(5, date), Ct).AsTask();
     }
 
     private static ShiftTemplate Morning(Guid unitId, params (string UserId, string RoleKey)[] members) =>

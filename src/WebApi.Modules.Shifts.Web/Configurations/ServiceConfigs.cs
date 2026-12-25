@@ -35,6 +35,7 @@ public static class ServiceConfigs
         services.AddScoped<ShiftUnits>();
         services.AddScoped<ShiftAuthority>();
         services.AddScoped<ShiftNotices>();
+        services.AddScoped<ShiftOverlaps>();
 
         // Attendance: thresholds (module settings, unit overrides) and the clock's tick.
         services.AddScoped<ShiftThresholds>();
