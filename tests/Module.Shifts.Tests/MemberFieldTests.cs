@@ -22,16 +22,23 @@ public class MemberFieldTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     /// <summary>Organization's people search over a fixed list, a page at a time; records what it was asked.</summary>
-    private sealed class Organization(IReadOnlyList<object> people, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
+    private sealed class Organization(IReadOnlyList<object> people, HttpStatusCode status = HttpStatusCode.OK, bool? unitInTenant = true) : HttpMessageHandler
     {
+        // unitInTenant: false: the unit is above the tenant's root; null: Organization does not know it (any more).
         public List<(string Path, JsonElement Body)> Asked { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
+            if (request.Method == HttpMethod.Get)
+                return unitInTenant is null || status != HttpStatusCode.OK
+                    ? new HttpResponseMessage(HttpStatusCode.NotFound)
+                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { id = News, inTenant = unitInTenant }) };
             var body = await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
             Asked.Add((request.RequestUri!.AbsolutePath, body));
             var skip = body.GetProperty("skip").GetInt32();
             var take = body.GetProperty("take").GetInt32();
+            if (unitInTenant != true && body.GetProperty("unitId").ValueKind != JsonValueKind.Null)
+                return new HttpResponseMessage(HttpStatusCode.NotFound);
             return new HttpResponseMessage(status)
             {
                 Content = JsonContent.Create(new { items = people.Skip(skip).Take(take), hasMore = people.Count > skip + take, emailsIncluded = false })
@@ -99,6 +106,22 @@ public class MemberFieldTests
     {
         await Should.ThrowAsync<HttpRequestException>(() => Search(new Organization([], status), new LookupQuery()));
     }
+
+    [Fact]
+    public async Task A_unit_above_the_tenants_root_offers_the_people_of_all_the_tenants_units()
+    {
+        var organization = new Organization([.. Enumerable.Range(0, 60).Select(i => Person($"p{i:00}"))], unitInTenant: false);
+
+        var page = await Search(organization, new LookupQuery { Q = "name", Skip = 40, Take = 20 });
+
+        page.Items.Count.ShouldBe(20);
+        page.HasMore.ShouldBeFalse();
+        organization.Asked.Skip(1).ShouldAllBe(a => a.Body.GetProperty("unitId").ValueKind == JsonValueKind.Null && a.Body.GetProperty("q").GetString() == "name");
+    }
+
+    [Fact]
+    public async Task A_unit_organization_no_longer_has_fails_and_does_not_widen_the_list() =>
+        await Should.ThrowAsync<HttpRequestException>(() => Search(new Organization([Person("a")], unitInTenant: null), new LookupQuery()));
 
     [Fact]
     public async Task A_saved_person_from_outside_the_unit_stays_by_name()
