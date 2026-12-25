@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using soft.square.net.Shifts.Contracts;
 using soft.square.net.WebApi.Contracts;
 using soft.square.net.WebApi.Contracts.Live;
+using soft.square.net.WebApi.Modules.Shifts.UseCases.Tasks;
 using soft.square.net.WebApi.Modules.Shifts.UseCases.Units;
 using soft.square.net.WebApi.Modules.Shifts.Web.Configurations;
 
@@ -32,6 +33,7 @@ public sealed class ShiftsModule : IRuntimeModule
             ["Shifts:AbsentAfter"] = "01:00:00",
             ["Shifts:OvertimeAfter"] = "00:15:00",
             ["Shifts:ClockInterval"] = "00:01:00",
+            ["Shifts:IgnoredTasks"] = ShiftOptions.DefaultIgnoredTasks,
             ["Shifts:Organization:BaseUrl"] = "",
             ["Shifts:Organization:CentralUrl"] = "",
             ["Shifts:Organization:TokenEndpoint"] = "",
@@ -39,7 +41,7 @@ public sealed class ShiftsModule : IRuntimeModule
             ["Shifts:Organization:ClientScope"] = ""
         },
         Permissions = ShiftPermissions.All,
-        Subscriptions = [.. OrgEventsHandler.Patterns],
+        Subscriptions = [.. OrgEventsHandler.Patterns, .. WorkItemEventsHandler.Patterns],
         // shifts:shift:{id}: a nudge after any change of the shift; shifts.view on shift:{id}, on its unit or an ancestor
         // (ShiftLiveScopes), or tenant-wide.
         LiveTopics = [new LiveTopic(ShiftsLive.Kind, ShiftPermissions.View)]

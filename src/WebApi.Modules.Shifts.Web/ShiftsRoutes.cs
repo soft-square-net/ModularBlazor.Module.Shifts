@@ -1,4 +1,5 @@
 using Carter;
+using Reports = soft.square.net.WebApi.Modules.Shifts.Web.Reports;
 using Attendance = soft.square.net.WebApi.Modules.Shifts.Web.Attendance;
 using Roles = soft.square.net.WebApi.Modules.Shifts.Web.Roles;
 using Sections = soft.square.net.WebApi.Modules.Shifts.Web.Sections;
@@ -59,5 +60,7 @@ public sealed class ShiftsRoutes : ICarterModule
         Shifts.CheckOutMember.Map(shifts);
         Shifts.Handover.Map(shifts);
         Shifts.Delete.Map(shifts);
+
+        Reports.Reports.Map(shifts);
     }
 }

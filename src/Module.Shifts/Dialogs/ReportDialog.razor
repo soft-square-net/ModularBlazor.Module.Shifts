@@ -1,0 +1,181 @@
+@attribute [ClientDialog(DialogId, Title = "Run a report", MaxWidth = "640px", Permissions = new[] { "shifts.manage" })]
+@inherits ShiftsPageBase
+
+@*
+  Dialog "Module.Shifts/report": what a report covers. Opened with ReportParameters (the report and its last values) and
+  closed by "Run report" with the new ones; the Reports page runs it. Days are on the unit's clock, or the browser's for
+  all units. For one shift's tasks, the period and the unit narrow the list of shifts to choose from.
+*@
+
+<form @onsubmit="Run" @onsubmit:preventDefault>
+  <div class="mud-dialog-content sh-form">
+    <p class="sh-muted">@L[_kind.Help]</p>
+
+    <div class="sh-chips" role="group" aria-label="@L["Period"]">
+      <button type="button" class="sh-chip" @onclick="() => PeriodAsync(0, 0)">@L["Today"]</button>
+      <button type="button" class="sh-chip" @onclick="() => PeriodAsync(-1, -1)">@L["Yesterday"]</button>
+      <button type="button" class="sh-chip" @onclick="() => PeriodAsync(-6, 0)">@L["Last 7 days"]</button>
+      <button type="button" class="sh-chip" @onclick="() => PeriodAsync(-29, 0)">@L["Last 30 days"]</button>
+    </div>
+    <div class="sh-grid">
+      <div class="mud-input-control">
+        <label class="mud-input-label" for="sh-r-from">@L["First day"]</label>
+        <div class="mud-input-wrapper"><input id="sh-r-from" type="date" dir="ltr" class="mud-input-slot" required value="@_p.From" @onchange="e => ChangeAsync(_p with { From = Text(e) })" /></div>
+      </div>
+      <div class="mud-input-control">
+        <label class="mud-input-label" for="sh-r-to">@L["Last day"]</label>
+        <div class="mud-input-wrapper"><input id="sh-r-to" type="date" dir="ltr" class="mud-input-slot" required value="@_p.To" @onchange="e => ChangeAsync(_p with { To = Text(e) })" /></div>
+      </div>
+    </div>
+    <p class="sh-muted">@L["Days are in this clock: {0}.", ClockOf(_p.UnitId).Name]</p>
+
+    <UnitPicker Id="sh-r-unit" Tree="Units" Value="@(_p.UnitId?.ToString() ?? string.Empty)" ValueChanged="v => ChangeAsync(_p with { UnitId = UnitPicker.Parse(v) })"
+                Placeholder="@L["All units you manage"].Value" Help="@L["The units below it are included."].Value" />
+
+    @if (_kind.Asks(ReportFields.Person))
+    {
+      <UserField Label="@L["Person"]" Placeholder="@L["Everyone"]" Value="@_p.UserId" ValueChanged="v => _p = _p with { UserId = v }"
+                 UnitId="@_p.UnitId?.ToString()" PickerTitle="@L["Choose a person"]" />
+    }
+    @if (_kind.Asks(ReportFields.Role))
+    {
+      <div class="mud-input-control">
+        <label class="mud-input-label" for="sh-r-role">@L["Role"]</label>
+        <div class="mud-input-wrapper mud-input-wrapper--select">
+          <select id="sh-r-role" class="mud-input-slot" value="@_p.RoleKey" @onchange="e => _p = _p with { RoleKey = OrNull(e) }">
+            <option value="" selected="@(_p.RoleKey is null)">@L["Any role"]</option>
+            @foreach (var role in RoleChoices.For(_roles, _p.RoleKey, Arabic, key => L[key]))
+            {
+              <option value="@role.Key" selected="@(role.Key == _p.RoleKey)">@role.Name</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+    @if (_kind.Asks(ReportFields.Status))
+    {
+      <div class="mud-input-control">
+        <label class="mud-input-label" for="sh-r-status">@L["Status"]</label>
+        <div class="mud-input-wrapper mud-input-wrapper--select">
+          <select id="sh-r-status" class="mud-input-slot" value="@_p.Status" @onchange="e => _p = _p with { Status = OrNull(e) }">
+            <option value="" selected="@(_p.Status is null)">@L["Any status"]</option>
+            @foreach (var status in ShiftState.AttendanceStatuses)
+            {
+              <option value="@status" selected="@(status == _p.Status)">@L[ShiftState.AttendanceText(status)]</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+    @if (_kind.Asks(ReportFields.Outcome))
+    {
+      <div class="mud-input-control">
+        <label class="mud-input-label" for="sh-r-outcome">@L["Result"]</label>
+        <div class="mud-input-wrapper mud-input-wrapper--select">
+          <select id="sh-r-outcome" class="mud-input-slot" value="@_p.Outcome" @onchange="e => _p = _p with { Outcome = OrNull(e) }">
+            <option value="" selected="@(_p.Outcome is null)">@L["Any result"]</option>
+            @foreach (var (key, text) in ReportKind.Outcomes)
+            {
+              <option value="@key" selected="@(key == _p.Outcome)">@L[text]</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+    @if (_kind.Asks(ReportFields.Shift))
+    {
+      <div class="mud-input-control">
+        <label class="mud-input-label" for="sh-r-shift">@L["Shift"]</label>
+        <div class="mud-input-wrapper mud-input-wrapper--select">
+          <select id="sh-r-shift" class="mud-input-slot" required value="@_p.ShiftId" disabled="@(_shifts.Count == 0)"
+                  @onchange="e => _p = _p with { ShiftId = int.TryParse(Text(e), out var id) ? id : null }">
+            <option value="" selected="@(_p.ShiftId is null)">@(_shifts.Count == 0 ? L["No shift started in this period."] : L["Choose a shift"])</option>
+            @foreach (var shift in _shifts)
+            {
+              <option value="@shift.Id" selected="@(shift.Id == _p.ShiftId)">@Describe(shift)</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+
+    @if ((_problem is null ? Error : L[_problem].Value) is { } message)
+    {
+      <p class="mud-typography mud-typography-body2 sh-error" role="alert" dir="auto">@message</p>
+    }
+  </div>
+
+  <div class="mud-dialog-actions">
+    <button type="button" class="mud-button-root mud-button-text mud-button-medium" @onclick="Dialog.Cancel">@L["Cancel"]</button>
+    <button type="submit" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Run report"]</button>
+  </div>
+</form>
+
+@code {
+  public const string DialogId = "Module.Shifts/report";
+
+  [CascadingParameter] public IDialogReference Dialog { get; set; } = default!;
+
+  private ReportParameters _p = new();
+  private ReportKind _kind = ReportKind.All[0];
+  private IReadOnlyList<RoleDefinitionDto> _roles = [];
+  private IReadOnlyList<ShiftDto> _shifts = [];
+  private string? _problem;
+
+  protected override async Task OnInitializedAsync()
+  {
+    await base.OnInitializedAsync();
+    _p = Dialog.GetParameters<ReportParameters>() ?? _p;
+    _kind = ReportKind.All.FirstOrDefault(k => k.Key == _p.Report) ?? _kind;
+    if (_p.Problem() is not null) _p = ReportParameters.For(_kind.Key, Today) with { UnitId = _p.UnitId };
+    await RunAsync(async () =>
+    {
+      await LoadUnitsAsync();
+      if (_kind.Asks(ReportFields.Role)) _roles = [.. (await Api.ListRolesAsync()).Where(r => r.UnitId is null)];
+      await LoadShiftsAsync();
+    }, toast: false);
+  }
+
+  private DateOnly Today => ZoneTime.DateOf(DateTimeOffset.UtcNow, ClockOf(_p.UnitId).Zone);
+
+  private Task PeriodAsync(int from, int to) => ChangeAsync(_p with { From = ZoneTime.Date(Today.AddDays(from)), To = ZoneTime.Date(Today.AddDays(to)) });
+
+  private async Task ChangeAsync(ReportParameters changed)
+  {
+    _p = changed;
+    _problem = null;
+    if (_kind.Asks(ReportFields.Shift)) await RunAsync(LoadShiftsAsync, toast: false);
+  }
+
+  /// <summary>The published shifts that started in the period: nobody has worked on another one.</summary>
+  private async Task LoadShiftsAsync()
+  {
+    if (!_kind.Asks(ReportFields.Shift) || _p.Problem() is not null) return;
+    var asked = _p;
+    var (from, to) = asked.Window(ClockOf(asked.UnitId).Zone);
+    var units = asked.UnitId is { } unit ? Units.SelfAndBelow(unit) : null;
+    var found = await Api.ListShiftsAsync(null, from, to);
+    if (asked != _p) return; // changed meanwhile: that change loads its own
+    _shifts = [.. found.Where(s => s.Published && s.StartsAt >= from && s.StartsAt <= DateTimeOffset.UtcNow
+        && (units is null || (s.UnitId is { } of && units.Contains(of)))).OrderByDescending(s => s.StartsAt)];
+    if (_shifts.All(s => s.Id != _p.ShiftId)) _p = _p with { ShiftId = null };
+  }
+
+  private string Describe(ShiftDto shift)
+  {
+    var zone = ClockOf(shift.UnitId).Zone;
+    var place = shift.UnitId is null ? shift.Section : UnitName(shift.UnitId);
+    return $"#{shift.Id} · {place} · {ZoneTime.Date(ZoneTime.DateOf(shift.StartsAt, zone))} {ZoneTime.Range(shift.StartsAt, shift.EndsAt, zone)}";
+  }
+
+  private void Run()
+  {
+    _problem = _p.Problem() ?? (_kind.Asks(ReportFields.Shift) && _p.ShiftId is null ? ChooseShift : null);
+    if (_problem is null) Dialog.Close(_p with { Report = _kind.Key });
+  }
+
+  private const string ChooseShift = "Choose a shift";
+
+  private static string Text(ChangeEventArgs e) => e.Value?.ToString() ?? "";
+  private static string? OrNull(ChangeEventArgs e) => Text(e) is { Length: > 0 } text ? text : null;
+}
