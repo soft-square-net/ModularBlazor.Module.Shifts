@@ -45,6 +45,7 @@ public sealed class ShiftsRoutes : ICarterModule
         Templates.Clone.Map(shifts);
 
         Shifts.ListMine.Map(shifts);
+        Shifts.StaffedUnits.Map(shifts);
         Shifts.ListOverdue.Map(shifts);
         Shifts.ListEnded.Map(shifts);
         Shifts.List.Map(shifts);
