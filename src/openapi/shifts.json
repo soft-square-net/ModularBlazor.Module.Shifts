@@ -648,6 +648,31 @@
         }
       }
     },
+    "/api/shifts/shifts/staffed-units": {
+      "get": {
+        "tags": [
+          "Shifts"
+        ],
+        "summary": "The ids of the units with a shift running now and someone checked in. Ids only, so anyone signed in may ask.",
+        "operationId": "Shifts_ListStaffedUnits",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shifts/overdue": {
       "get": {
         "tags": [
